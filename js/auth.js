@@ -20,9 +20,9 @@
 
   /* ---------- loading shell (cosmetic only; real access is enforced by the database) ---------- */
   // Keep in step with PAGES and MENU in app.js.
-  var PAGES = { "Dashboard": "dashboard.html", "Franchise Holders": "holders.html", "TODA Holders": "toda.html", "PODA Holders": "poda.html", "All Franchise": "all-franchise.html", "Expiration Monitoring": "expiration.html", "Renewal Season": "renewal.html", "Reports": "reports.html", "Data Quality": "data-quality.html", "Public Directory": "directory.html", "Activity Logs": "activity.html", "Pre-Registration": "pre-registration.html" };
+  var PAGES = { "Dashboard": "dashboard.html", "Franchise Holders": "holders.html", "TODA Holders": "toda.html", "PODA Holders": "poda.html", "All Franchise": "all-franchise.html", "Expiration Monitoring": "expiration.html", "Renewal Season": "renewal.html", "Reports": "reports.html", "Data Quality": "data-quality.html", "Public Directory": "directory.html", "Activity Logs": "activity.html", "Pre-Registration": "pre-registration.html", "Payments": "payments.html", "Violations": "violations.html", "Associations": "associations.html" };
   var MENU = {
-    super_admin: ["Dashboard", "TODA Holders", "PODA Holders", "Franchise Holders", "All Franchise", "Pre-Registration", "Expiration Monitoring", "Renewal Season", "Reports", "Data Quality", "Public Directory", "Activity Logs"],
+    super_admin: ["Dashboard", "TODA Holders", "PODA Holders", "Franchise Holders", "All Franchise", "Pre-Registration", "Associations", "Expiration Monitoring", "Renewal Season", "Payments", "Violations", "Reports", "Data Quality", "Public Directory", "Activity Logs"],
     admin: ["Dashboard", "Franchise Holders", "Pre-Registration"],
     viewer: ["Dashboard", "Franchise Holders", "Expiration Monitoring"]
   };
@@ -30,6 +30,8 @@
 
   /* ---------- shared navigation (grouped, Lucide icons). app.js reuses window.mtNav. ---------- */
   var IC = {
+    "wallet": '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+    "triangle-alert": '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
     "layout-dashboard": '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
     "bike": '<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>',
     "bus": '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
@@ -59,8 +61,8 @@
   window.mtIcon = function (n) { return '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (IC[n] || "") + "</svg>"; };
   var GROUPS = [
     ["Overview", [["Dashboard", "layout-dashboard"]]],
-    ["Registry", [["TODA Holders", "bike"], ["PODA Holders", "bus"], ["Franchise Holders", "id-card"], ["All Franchise", "layers"], ["Pre-Registration", "user-plus"]]],
-    ["Monitoring", [["Expiration Monitoring", "clock"], ["Renewal Season", "refresh-cw"], ["Reports", "bar-chart"]]],
+    ["Registry", [["TODA Holders", "bike"], ["PODA Holders", "bus"], ["Franchise Holders", "id-card"], ["All Franchise", "layers"], ["Pre-Registration", "user-plus"], ["Associations", "building"]]],
+    ["Monitoring", [["Expiration Monitoring", "clock"], ["Renewal Season", "refresh-cw"], ["Payments", "wallet"], ["Violations", "triangle-alert"], ["Reports", "bar-chart"]]],
     ["Administration", [["Data Quality", "shield-check"], ["Public Directory", "globe"], ["Activity Logs", "activity"]]]
   ];
   /* items = the role's MENU; spa = true once app.js can navigate without reloading */
@@ -150,7 +152,7 @@
     location.replace("login.html" + (err ? "?err=" + err : ""));
   }
 
-  ["js/db.js", "js/app.js"].forEach(function (u) {   // start downloading while we check the login
+  ["js/db.js", "js/features.js", "js/app.js"].forEach(function (u) {   // start downloading while we check the login
     var l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = u; document.head.appendChild(l);
   });
 
@@ -168,7 +170,8 @@
       if (!q.data) return sb.auth.signOut().finally(function () { bounce("norole"); });
       window.AUTH = { user: session.user, role: q.data.role, name: q.data.full_name };
       try { localStorage.setItem("mtpfms-role", q.data.role); } catch (e) {}
-      return dataQ.then(function () { return loadScript("js/app.js"); })
+      return dataQ.then(function () { return loadScript("js/features.js"); })
+        .then(function () { return loadScript("js/app.js"); })
         .then(function () { if (window.DB && window.DB.live) window.DB.live(); })
         .then(function () { mark("page drawn"); console.info("[MTPFMS load] " + marks.join(" | ")); })
         .catch(fail);

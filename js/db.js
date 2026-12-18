@@ -17,6 +17,23 @@
     }
     return out;
   }
+  // tables added in 0009: if that migration has not been run yet, load without them
+  async function maybe(table, cols, order, asc) {
+    try { return await all(table, cols, order, asc); } catch (e) { console.warn("skipped " + table + ": " + (e.message || e)); return []; }
+  }
+  function payOf(e) {
+    return { _id: e.id, on: e.paid_on, or: e.or_no, purpose: e.purpose, amount: Number(e.amount), year: e.for_year || "",
+      note: e.note || "", void: e.voided_on || null, voidWhy: e.void_reason || "", role: e.by_role };
+  }
+  function vioOf(e) {
+    return { _id: e.id, on: e.committed_on, what: e.violation, place: e.place || "", ticket: e.ticket_no || "",
+      fine: Number(e.fine || 0), note: e.note || "", settled: e.settled_on || null, payId: e.payment_id || null,
+      void: e.voided_on || null, voidWhy: e.void_reason || "", role: e.by_role };
+  }
+  function assocOf(a) {
+    return { id: a.id, name: a.name, cat: a.category, route: a.route || "", president: a.president || "",
+      contact: a.contact || "", officers: a.officers || "", note: a.note || "" };
+  }
   function group(rows) {
     var m = new Map();
     rows.forEach(function (r) { if (!m.has(r.holder_id)) m.set(r.holder_id, []); m.get(r.holder_id).push(r); });
@@ -24,7 +41,9 @@
   }
   function friendly(e) {
     var c = e && e.code, m = (e && e.message) || String(e);
+    if (c === "23505" && /associations/i.test(m)) return "That association name is already used.";
     if (c === "23505") return "That MTOP No. is already in the database.";
+    if (c === "P0001") return m;
     if (c === "42501" || /row-level security/i.test(m)) return "Your account is not allowed to make that change.";
     if (c === "23514") return "A required field is missing or invalid (" + m + ").";
     return m;
@@ -67,6 +86,7 @@
   }
   function fmtLog(l) {
     var d = l.detail || {}, n = d.name || ("#" + l.row_id);
+    if (d.text) return d.text;
     if (l.action === "INSERT") return "Added " + n;
     if (l.action === "ARCHIVE") return "Archived " + n;
     if (l.action === "RESTORE") return "Restored " + n;
@@ -81,22 +101,27 @@
   async function load() {
     // all reads go out at the same time (they used to run one after another)
     var R = await Promise.all([
-      all("associations", "id,name", "id"),
+      all("associations", "*", "id"),
       all("holders", "*", "id"),
       all("holder_chassis", "holder_id,chassis_no", "holder_id"),          // admin-only: viewers get []
       all("holder_renewals", "*", "id", false),
       all("holder_status_history", "*", "id", false),
       all("holder_transfers", "*", "id", false),
       sb.from("activity_log").select("*").order("id", { ascending: false }).limit(500),   // super_admin only
-      all("pre_registrations", "*", "id", false).catch(function () { return []; })   // admin: own rows, super_admin: all (empty until 0007 is run)
+      all("pre_registrations", "*", "id", false).catch(function () { return []; }),   // admin: own rows, super_admin: all (empty until 0007 is run)
+      maybe("holder_payments", "*", "id", false),                          // admin+ only: viewers get []
+      maybe("holder_violations", "*", "id", false)                         // admin+ only: viewers get []
     ]);
+    ASSOC.byName = {}; ASSOC.byId = {};
     R[0].forEach(function (a) { ASSOC.byName[a.name] = a.id; ASSOC.byId[a.id] = a.name; });
 
     var data = R[1].map(fromRow), byId = new Map(data.map(function (r) { return [r.id, r]; }));
     R[2].forEach(function (c) { var r = byId.get(c.holder_id); if (r) { r.chassis = c.chassis_no; CH.set(r.id, c.chassis_no); } });
 
-    var rn = group(R[3]), sh = group(R[4]), tr = group(R[5]);
+    var rn = group(R[3]), sh = group(R[4]), tr = group(R[5]), py = group(R[8]), vi = group(R[9]);
     data.forEach(function (r) {
+      r.pay = (py.get(r.id) || []).map(payOf);
+      r.vio = (vi.get(r.id) || []).map(vioOf);
       (rn.get(r.id) || []).forEach(function (e) { r.hist.push({ at: e.renewed_on, from: e.old_expiry, to: e.new_expiry, role: e.by_role, _id: e.id }); });
       (sh.get(r.id) || []).forEach(function (e) { r.sh.push({ date: e.changed_on, from: e.from_status || "", to: e.to_status, reason: e.reason || "", by: e.decided_by || "", role: e.by_role, _id: e.id }); });
       (tr.get(r.id) || []).forEach(function (e) { r.tr.push({ date: e.transferred_on, fromName: e.from_name, toName: e.to_name, fromAssoc: ASSOC.byId[e.from_assoc], toAssoc: ASSOC.byId[e.to_assoc], note: e.note || "", by: e.approved_by, role: e.by_role, _id: e.id }); });
@@ -116,7 +141,7 @@
 
     data.forEach(function (r) { SNAP.set(r.id, JSON.stringify(rowOf(r))); });
     window.PRE = R[7] || [];
-    window.DB_SEED = { data: data, log: log };
+    window.DB_SEED = { data: data, log: log, assocs: R[0].map(assocOf) };
   }
 
   /* ---------- save (diff and write) ---------- */
@@ -262,6 +287,7 @@
       return;
     }
     data = window.DB_SEED.data.map(norm);
+    if (typeof applyAssocs === "function") applyAssocs(window.DB_SEED.assocs);
     log.length = 0; window.DB_SEED.log.forEach(function (l) { log.push(l); });
     loadedAt = Date.now();
     draw();
@@ -344,6 +370,24 @@
       h = find(n.holder_id); if (!h || h.tr.some(function (e) { return e._id === n.id; })) return false;
       h.tr.unshift({ date: n.transferred_on, fromName: n.from_name, toName: n.to_name, fromAssoc: ASSOC.byId[n.from_assoc], toAssoc: ASSOC.byId[n.to_assoc], note: n.note || "", by: n.approved_by, role: n.by_role, _id: n.id }); return true;
     }
+    if (t === "holder_payments" || t === "holder_violations") {
+      if (!n || !n.id) return false;
+      h = find(n.holder_id); if (!h) return false;
+      var key = t === "holder_payments" ? "pay" : "vio", obj = (t === "holder_payments" ? payOf : vioOf)(n);
+      h[key] = h[key] || [];
+      var at = h[key].findIndex(function (e) { return e._id === n.id; });
+      if (at >= 0) { if (JSON.stringify(h[key][at]) === JSON.stringify(obj)) return false; h[key][at] = obj; }
+      else h[key].unshift(obj);
+      return true;
+    }
+    if (t === "associations") {
+      if (!n || !n.id) return false;
+      var old = ASSOC.byId[n.id];
+      ASSOC.byName[n.name] = n.id; ASSOC.byId[n.id] = n.name;
+      if (old && old !== n.name) { delete ASSOC.byName[old]; data.forEach(function (d) { if (d.assoc === old) d.assoc = n.name; }); }
+      if (typeof upsertAssoc === "function") upsertAssoc(assocOf(n));
+      return true;
+    }
     if (t === "activity_log" && p.eventType === "INSERT") {
       if (window.AUTH && window.AUTH.user && n.user_id === window.AUTH.user.id) return false;   // own actions are already listed
       log.unshift([new Date(n.at).toLocaleString(), n.role, fmtLog(n)]); return true;
@@ -364,7 +408,7 @@
   function live() {
     if (!sb.channel) return;
     var ch = sb.channel("mtpfms-live");
-    ["holders", "holder_chassis", "holder_renewals", "holder_status_history", "holder_transfers", "activity_log", "pre_registrations"].forEach(function (t) {
+    ["holders", "holder_chassis", "holder_renewals", "holder_status_history", "holder_transfers", "activity_log", "pre_registrations", "holder_payments", "holder_violations", "associations"].forEach(function (t) {
       ch.on("postgres_changes", { event: "*", schema: "public", table: t }, function (p) { onChange(t, p); });
     });
     ch.subscribe(function (status) {
@@ -374,7 +418,53 @@
     });
   }
 
+  /* ---------- payments, violations, associations: written straight to the database ---------- */
+  async function one(q) { var r = await q; if (r.error) throw new Error(friendly(r.error)); return r.data; }
+  async function addPayment(h, p) {
+    var row = await one(sb.from("holder_payments").insert({ holder_id: h.id, paid_on: p.on, or_no: p.or, purpose: p.purpose,
+      amount: p.amount, for_year: p.year || null, note: p.note || null }).select("*").single());
+    var o = payOf(row); h.pay = h.pay || []; h.pay.unshift(o); return o;
+  }
+  async function voidPayment(h, p, why) {
+    var day = new Date().toISOString().slice(0, 10);
+    await one(sb.from("holder_payments").update({ voided_on: day, void_reason: why }).eq("id", p._id));
+    p.void = day; p.voidWhy = why;
+  }
+  async function addViolation(h, v) {
+    var row = await one(sb.from("holder_violations").insert({ holder_id: h.id, committed_on: v.on, violation: v.what,
+      place: v.place || null, ticket_no: v.ticket || null, fine: v.fine || 0, note: v.note || null }).select("*").single());
+    var o = vioOf(row); h.vio = h.vio || []; h.vio.unshift(o); return o;
+  }
+  async function settleViolation(h, v, on, pay) {
+    var pid = null;
+    if (pay) pid = (await addPayment(h, pay))._id;
+    await one(sb.from("holder_violations").update({ settled_on: on, payment_id: pid }).eq("id", v._id));
+    v.settled = on; v.payId = pid;
+  }
+  async function voidViolation(h, v, why) {
+    var day = new Date().toISOString().slice(0, 10);
+    await one(sb.from("holder_violations").update({ voided_on: day, void_reason: why }).eq("id", v._id));
+    v.void = day; v.voidWhy = why;
+  }
+  async function saveAssoc(a) {
+    var cols = { route: a.route || null, president: a.president || null, contact: a.contact || null, officers: a.officers || null, note: a.note || null };
+    var row;
+    if (a.id) {
+      if (a.name) cols.name = a.name;
+      row = await one(sb.from("associations").update(cols).eq("id", a.id).select("*").single());
+    } else {
+      cols.name = a.name; cols.category = a.cat;
+      row = await one(sb.from("associations").insert(cols).select("*").single());
+    }
+    var old = ASSOC.byId[row.id];
+    ASSOC.byName[row.name] = row.id; ASSOC.byId[row.id] = row.name;
+    if (old && old !== row.name) delete ASSOC.byName[old];
+    return { old: old || null, rec: assocOf(row) };
+  }
+
   window.DB = {
+    addPayment: addPayment, voidPayment: voidPayment, addViolation: addViolation,
+    settleViolation: settleViolation, voidViolation: voidViolation, saveAssoc: saveAssoc,
     get loadedAt() { return loadedAt; },
     load: load,
     refresh: refresh,

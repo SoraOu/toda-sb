@@ -141,3 +141,22 @@ body,header,nav,.modal .mb,.tw,th,td,input,select,.btn,.thm,.hc{transition:backg
 .pill.New{background:var(--status-pending)}
 
 .btn.danger{background:var(--status-overdue,#C62828);color:#fff;border-color:transparent}.btn.danger:hover{filter:brightness(.92)}.btn.danger:disabled{opacity:.6;cursor:wait}
+/* ===== Payments, violations, associations, trend charts ===== */
+.btn.sm{padding:3px 9px;font-size:12px}
+tr.voided td{color:var(--text-muted);text-decoration:line-through}tr.voided td small,tr.voided td .pill{text-decoration:none}
+.vtag{color:var(--status-overdue);font-weight:600}
+.sech{color:var(--primary);margin:18px 0 10px}
+.f textarea{width:100%;padding:7px 9px;border:1px solid var(--input-border);border-radius:4px;background:var(--input-background);color:var(--text-primary);font:inherit;box-sizing:border-box}
+.colc{display:flex;align-items:flex-end;gap:2px;height:150px;padding-top:20px;border-bottom:1px solid var(--border)}
+.colb{flex:1;position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;outline:none}
+.colb i{display:block;width:70%;max-width:28px;background:var(--primary);border-radius:4px 4px 0 0}
+.colb b{font-size:10px;font-weight:600;color:var(--text-secondary);white-space:nowrap;margin-bottom:2px}
+.colb:hover i,.colb:focus-visible i{background:var(--primary-hover)}
+.colb:focus-visible{box-shadow:0 0 0 2px var(--focus-ring);border-radius:4px}
+.colb:hover::after,.colb:focus-visible::after{content:attr(data-tip);position:absolute;top:-6px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--text-primary);color:var(--surface);padding:2px 7px;border-radius:4px;font-size:11px;z-index:3;pointer-events:none}
+.colb:first-child:hover::after,.colb:first-child:focus-visible::after{left:0;transform:none}
+.colb:last-child:hover::after,.colb:last-child:focus-visible::after{left:auto;right:0;transform:none}
+.coll{display:flex;gap:2px;margin-top:4px}.coll span{flex:1;text-align:center;font-size:11px;color:var(--text-secondary)}
+.tv{margin-top:8px;font-size:12px}.tv summary{cursor:pointer;color:var(--text-secondary)}.tv table{margin-top:6px}
+.tools .chk input{min-width:0;width:auto}
+tr.voided td small{display:inline-block}
