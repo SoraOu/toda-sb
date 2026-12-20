@@ -1,10 +1,10 @@
 /* ===== Payments, violations, associations, dashboard trends =====
+   Payments (0010): the cashier issues the receipt in their own system. A payment here is only the record of
+   who paid, the amount, the MTOP No. and the OR No. / date, which also go on the permit.
    Loaded after db.js and BEFORE app.js. Nothing here runs at load time: every function is
    called later by app.js (draw, prof, dash), so app.js globals (data, A, flt, esc, ...) exist by then.
    Payments and violations are written straight to the database (DB.addPayment etc.), not through persist(). */
 
-const PURPOSES=["Franchise fee","Renewal fee","Late renewal penalty","Violation fine","Transfer fee","Other"];
-const FEE_PURPOSES=["Franchise fee","Renewal fee"];
 // Suggestions only: any text can be typed.
 const VIO_TYPES=["Overcharging / excess fare","Out of route","Operating with expired franchise","No franchise / colorum","Overloading","Reckless driving","Refusal to convey passenger","No driver's ID or uniform","Unregistered vehicle","Illegal terminal / parking"];
 const SAVING="This record is still being saved. Try again in a moment.";
@@ -46,16 +46,15 @@ return [["Collected this month",amountDisplay(sumP(allPays().filter(([h,p])=>p.o
 function dashTrends(){if(!isAdm())return "";const P=allPays().filter(x=>!x[1].void),R=data.flatMap(h=>(h.hist||[]).map(e=>e.at)),Vv=allVios().filter(x=>!x[1].void);
 return `<h3 class="sech">Trends (last 12 months)</h3><div class="two">${cols("Collections per month",perMonth(P.map(x=>x[1].on),P.map(x=>x[1].amount)),amountDisplay)}${cols("Renewals per month",perMonth(R),String)}${cols("Violations recorded per month",perMonth(Vv.map(x=>x[1].on)),String)}</div>`}
 
-/* ---------- profile: sections and action panels ---------- */
-function extraSec(r){if(!isAdm())return "";const dr=r.cls=="Driver",can=!r.arch,ps=r.pay||[],vs=r.vio||[];let h="";
-if(!dr||ps.length){const tot=sumP(ps.map(p=>[r,p]));
-h+=`<section><h3>Payments</h3>${can&&!dr?`<div class="tools noprint"><button class="btn alt" onclick="pa(${r.id},'pay')">+ Record payment</button></div>`:""}${ps.length?`<div class="tw"><table class="rt"><tr><th>Date</th><th>OR No.</th><th>Purpose</th><th>For year</th><th>Amount</th><th></th></tr>${ps.map(p=>`<tr class="${p.void?"voided":""}"><td data-label="Date">${esc(p.on)}</td><td data-label="OR No.">${esc(p.or)}</td><td data-label="Purpose">${esc(p.purpose)}${p.note?` <small>· ${esc(p.note)}</small>`:""}</td><td data-label="For year">${esc(p.year)||"—"}</td><td data-label="Amount">${amountDisplay(p.amount)}</td><td data-label="">${p.void?`<small>Voided ${esc(p.void)}: ${esc(p.voidWhy)}</small>`:can?`<button class="btn alt sm noprint" onclick="pa(${r.id},'voidp:${p._id}')">Void</button>`:""}</td></tr>`).join("")}</table></div><p class="hint">Total paid (voided excluded): <b>${amountDisplay(tot)}</b></p>`:`<p class="hint">No payments recorded.</p>`}</section>`}
-const ov=openV(r).length;
-h+=`<section><h3>Violations${ov?` <small class="vtag">(${ov} open)</small>`:""}</h3>${can?`<div class="tools noprint"><button class="btn alt" onclick="pa(${r.id},'vio')">+ Record violation</button></div>`:""}${vs.length?`<div class="tw"><table class="rt"><tr><th>Date</th><th>Violation</th><th>Ticket No.</th><th>Fine</th><th>Status</th><th></th></tr>${vs.map(v=>`<tr class="${v.void?"voided":""}"><td data-label="Date">${esc(v.on)}</td><td data-label="Violation" style="white-space:normal">${esc(v.what)}${v.place?` <small>· ${esc(v.place)}</small>`:""}${v.note?` <small>· ${esc(v.note)}</small>`:""}</td><td data-label="Ticket No.">${esc(v.ticket)||"—"}</td><td data-label="Fine">${v.fine?amountDisplay(v.fine):"—"}</td><td data-label="Status">${vioState(v)}${v.settled&&!v.void?` <small>${esc(v.settled)}</small>`:""}${v.void?` <small>${esc(v.voidWhy)}</small>`:""}</td><td data-label="">${can&&!v.void?`${v.settled?"":`<button class="btn alt sm noprint" onclick="pa(${r.id},'settle:${v._id}')">Settle</button> `}<button class="btn alt sm noprint" onclick="pa(${r.id},'voidv:${v._id}')">Void</button>`:""}</td></tr>`).join("")}</table></div>`:`<p class="hint">No violations recorded.</p>`}${!dr?`<p class="hint">Open violations block renewal until they are settled or voided.</p>`:""}</section>`;
-return h}
+/* ---------- profile: payments and violations sections (tabs on the holder page) ---------- */
+function paySec(r){if(!isAdm())return "";const dr=r.cls=="Driver",can=!r.arch,ps=r.pay||[];if(dr&&!ps.length)return "";const tot=sumP(ps.map(p=>[r,p]));
+return `<section><h3>Payments</h3>${can&&!dr?`<div class="tools noprint"><button class="btn" onclick="pa(${r.id},'pay')">+ Record payment</button></div>`:""}${ps.length?`<div class="tw"><table class="rt"><tr><th>Date paid</th><th>OR No.</th><th>Paid by</th><th>MTOP No.</th><th>Amount</th><th></th></tr>${ps.map(p=>`<tr class="${p.void?"voided":""}"><td data-label="Date paid">${esc(p.on)}</td><td data-label="OR No.">${esc(p.or)}</td><td data-label="Paid by">${esc(p.payer||r.name)}${p.purpose?` <small>· ${esc(p.purpose)}</small>`:""}</td><td data-label="MTOP No.">${esc(p.mtop||r.mtop)||"—"}</td><td data-label="Amount">${amountDisplay(p.amount)}</td><td data-label="">${p.void?`<small>Voided ${esc(p.void)}: ${esc(p.voidWhy)}</small>`:can?`<button class="btn alt sm noprint" onclick="pa(${r.id},'voidp:${p._id}')">Void</button>`:""}</td></tr>`).join("")}</table></div><p class="hint">Total paid (voided excluded): <b>${amountDisplay(tot)}</b>. Official receipts are issued by the cashier.</p>`:`<p class="hint">No payments recorded.</p>`}</section>`}
+function vioSec(r){if(!isAdm())return "";const dr=r.cls=="Driver",can=!r.arch,vs=r.vio||[],ov=openV(r).length;
+return `<section><h3>Violations${ov?` <small class="vtag">(${ov} open)</small>`:""}</h3>${can?`<div class="tools noprint"><button class="btn" onclick="pa(${r.id},'vio')">+ Record violation</button></div>`:""}${vs.length?`<div class="tw"><table class="rt"><tr><th>Date</th><th>Violation</th><th>Ticket No.</th><th>Fine</th><th>Status</th><th></th></tr>${vs.map(v=>`<tr class="${v.void?"voided":""}"><td data-label="Date">${esc(v.on)}</td><td data-label="Violation" style="white-space:normal">${esc(v.what)}${v.place?` <small>· ${esc(v.place)}</small>`:""}${v.note?` <small>· ${esc(v.note)}</small>`:""}</td><td data-label="Ticket No.">${esc(v.ticket)||"—"}</td><td data-label="Fine">${v.fine?amountDisplay(v.fine):"—"}</td><td data-label="Status">${vioState(v)}${v.settled&&!v.void?` <small>${esc(v.settled)}</small>`:""}${v.void?` <small>${esc(v.voidWhy)}</small>`:""}</td><td data-label="">${can&&!v.void?`${v.settled?"":`<button class="btn alt sm noprint" onclick="pa(${r.id},'settle:${v._id}')">Settle</button> `}<button class="btn alt sm noprint" onclick="pa(${r.id},'voidv:${v._id}')">Void</button>`:""}</td></tr>`).join("")}</table></div>`:`<p class="hint">No violations recorded.</p>`}${!dr?`<p class="hint">Open violations block renewal until they are settled or voided.</p>`:""}</section>`}
+function extraSec(r){return paySec(r)+vioSec(r)}
 
 function xPanel(r,act){if(!act||!isAdm())return "";const [k,sid]=String(act).split(":"),id=+sid;
-if(k=="renew"){const n=openV(r).length;return n?`<div class="note act noprint"><b>Cannot renew yet.</b> This holder has ${n} open violation${n>1?"s":""}. Settle or void ${n>1?"them":"it"} first (see Violations below).<br><button class="btn alt" onclick="pa(${r.id},null)">OK</button></div>`:""}
+if(k=="renew"){const n=openV(r).length;return n?`<div class="note act noprint"><b>Cannot renew yet.</b> This holder has ${n} open violation${n>1?"s":""}. Settle or void ${n>1?"them":"it"} first on the Violations tab.<br><button class="btn alt" onclick="pa(${r.id},null)">OK</button></div>`:""}
 if(k=="pay")return payPanel(r);
 if(k=="vio")return vioPanel(r);
 const v=(r.vio||[]).find(x=>x._id==id),p=(r.pay||[]).find(x=>x._id==id);
@@ -63,31 +62,30 @@ if(k=="settle"&&v&&!v.settled&&!v.void)return settlePanel(r,v);
 if(k=="voidv"&&v&&!v.void)return voidPanel(r,"v",v);
 if(k=="voidp"&&p&&!p.void)return voidPanel(r,"p",p);
 return ""}
-function payPanel(r){const pur=(r.hist&&r.hist.length)||(r.pay&&r.pay.length)?"Renewal fee":"Franchise fee",yr=r.exp?r.exp.slice(0,4):iso(0).slice(0,4);
-return `<div class="note act noprint"><b>Record a payment</b><div class="f" style="margin-top:6px"><label>Date paid*<input type="date" id="pon" value="${iso(0)}"></label><label>OR No.*<input id="por"></label><label>Purpose*<select id="ppur" onchange="g$('puse').checked=FEE_PURPOSES.includes(this.value)">${PURPOSES.map(x=>`<option ${x==pur?"selected":""}>${x}</option>`).join("")}</select></label><label>Amount (₱)*<input id="pamt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>For franchise year<input id="pyr" inputmode="numeric" maxlength="4" value="${esc(yr)}"></label><label>Remarks<input id="pnote"></label></div>
-<label class="chk" style="margin-top:8px"><input type="checkbox" id="puse" checked> Show this receipt on the permit (replaces the OR No., OR date and amount on the holder's record)</label>
+function payPanel(r){const later=!r.ordate||iso(0)>=r.ordate;
+return `<div class="note act noprint"><b>Record a payment</b> <span class="hint" style="margin:0">Copy the details from the cashier's official receipt.</span><div class="f" style="margin-top:6px"><label>Paid by*<input id="ppay" value="${esc(r.name)}" autocomplete="off"></label><label>Amount (₱)*<input id="pamt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>MTOP No.<input id="pmtop" value="${esc(r.mtop)}" readonly title="From the holder's record"></label><label>OR No.*<input id="por" autocomplete="off"></label><label>Date paid*<input type="date" id="pon" value="${iso(0)}"></label></div>
+<p class="hint">${later?"The OR No., date and amount printed on the permit are replaced with this payment.":"This holder's permit already shows a newer receipt ("+esc(r.ordate)+"). A payment dated earlier is recorded without changing the permit."}</p>
 <button class="btn" id="pgo" onclick="doPay(${r.id})">Save payment</button><button class="btn alt" onclick="pa(${r.id},null)">Cancel</button></div>`}
 function vioPanel(r){return `<div class="note act noprint"><b>Record a violation</b><div class="f" style="margin-top:6px"><label>Date committed*<input type="date" id="von" value="${iso(0)}"></label><label>Violation*<input id="vwhat" list="vlist" placeholder="Choose or type"></label><label>Place<input id="vplace"></label><label>Ticket / citation No.<input id="vticket"></label><label>Fine (₱)<input id="vfine" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>Remarks<input id="vnote"></label></div>
 <datalist id="vlist">${VIO_TYPES.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
 <button class="btn" id="vgo" onclick="doVio(${r.id})">Save violation</button><button class="btn alt" onclick="pa(${r.id},null)">Cancel</button></div>`}
 function settlePanel(r,v){return `<div class="note act noprint"><b>Settle violation:</b> ${esc(v.what)} (${esc(v.on)})<div class="f" style="margin-top:6px"><label>Date settled*<input type="date" id="son" value="${iso(0)}"></label>${v.fine?`<label>OR No. for the ${amountDisplay(v.fine)} fine*<input id="sor"></label>`:""}</div>${v.fine?`<p class="hint">A ${amountDisplay(v.fine)} "Violation fine" payment will be added to this holder's payments.</p>`:""}
 <button class="btn" id="sgo" onclick="doSettle(${r.id},${v._id})">Confirm settled</button><button class="btn alt" onclick="pa(${r.id},null)">Cancel</button></div>`}
-function voidPanel(r,k,x){const what=k=="p"?`payment OR ${esc(x.or)} (${amountDisplay(x.amount)})`:`violation "${esc(x.what)}"`;
+function voidPanel(r,k,x){const what=k=="p"?`payment OR ${esc(x.or)} (${amountDisplay(x.amount)}, paid by ${esc(x.payer||r.name)})`:`violation "${esc(x.what)}"`;
 return `<div class="note act noprint"><b>Void ${what}?</b> It stays on record, marked voided, and no longer counts in totals. This cannot be undone.<div class="f" style="margin-top:6px"><label>Reason*<input id="xwhy" placeholder="e.g. wrong holder, encoding error"></label></div>
 <button class="btn" id="xgo" onclick="doVoid(${r.id},'${k}',${x._id})">Confirm void</button><button class="btn alt" onclick="pa(${r.id},null)">Cancel</button></div>`}
 
 /* ---------- profile actions ---------- */
 async function doPay(id){const r=data.find(x=>x.id==id);if(!r||!isAdm()||r.arch||!needSaved(r))return;
-const on=g$("pon").value,orn=g$("por").value.trim(),pur=g$("ppur").value,amt=g$("pamt").value.trim(),yr=g$("pyr").value.trim(),nt=g$("pnote").value.trim(),use=g$("puse").checked;
-if(!on)return toast("Enter the date paid.");if(!orn)return toast("Enter the OR number.");
-if(!amtOK(amt))return toast("Amount must be a number with up to 2 decimal places.");
-if(yr&&!/^\d{4}$/.test(yr))return toast("For franchise year must be a 4-digit year.");
+const on=g$("pon").value,orn=g$("por").value.trim(),amt=g$("pamt").value.trim(),payer=g$("ppay").value.trim();
+if(!payer)return toast("Enter who paid.");if(!amtOK(amt))return toast("Amount must be a number with up to 2 decimal places.");
+if(!orn)return toast("Enter the OR number from the cashier's receipt.");if(!on)return toast("Enter the date paid.");if(on>iso(0))return toast("The date paid cannot be in the future.");
 const dup=allPays().find(([h,p])=>!p.void&&lc(p.or)==lc(orn));
 if(dup&&!confirm("OR "+orn+" is already recorded for "+dup[0].name+". Record it again?"))return;
 busyBtn("pgo",true);
-try{await DB.addPayment(r,{on,or:orn,purpose:pur,amount:Number(amt),year:yr?+yr:null,note:nt});
-if(use){r.or=orn;r.ordate=on;r.amount=Number(amt).toFixed(2)}
-L("Recorded payment for "+r.name+": "+pur+" "+amountDisplay(amt)+" (OR "+orn+")");PA=null;draw();prof(id);toast("Payment recorded")}
+try{await DB.addPayment(r,{on,or:orn,amount:Number(amt),payer,mtop:r.mtop});
+if(!r.ordate||on>=r.ordate){r.or=orn;r.ordate=on;r.amount=Number(amt).toFixed(2)}
+L("Recorded payment for "+r.name+": "+amountDisplay(amt)+" (OR "+orn+(r.mtop?", MTOP "+r.mtop:"")+")"+(lc(payer)!=lc(r.name)?", paid by "+payer:""));PA=null;draw();prof(id,"payments");toast("Payment recorded")}
 catch(e){busyBtn("pgo",false);toast("Not saved: "+e.message)}}
 async function doVio(id){const r=data.find(x=>x.id==id);if(!r||!isAdm()||r.arch||!needSaved(r))return;
 const on=g$("von").value,what=g$("vwhat").value.trim(),place=g$("vplace").value.trim(),ticket=g$("vticket").value.trim(),fine=g$("vfine").value.trim()||"0",nt=g$("vnote").value.trim();
@@ -115,35 +113,34 @@ catch(e){busyBtn("xgo",false);toast("Not saved: "+e.message)}}
 /* ---------- Payments page ---------- */
 function payData(){const cy=+iso(0).slice(0,4),y=+(flt.y||cy),q=lc(flt.q),all=allPays();
 const years=[...new Set(all.map(x=>+x[1].on.slice(0,4)).concat([cy,y]))].sort((a,b)=>b-a);
-const base=all.filter(([h,p])=>+p.on.slice(0,4)==y&&(!flt.pp||p.purpose==flt.pp)&&(!flt.assoc||h.assoc==flt.assoc)&&(!q||lc(h.name+" "+p.or).includes(q)));
+const base=all.filter(([h,p])=>+p.on.slice(0,4)==y&&(!flt.assoc||h.assoc==flt.assoc)&&(!q||lc([h.name,p.payer,p.or,p.mtop||h.mtop].join(" ")).includes(q)));
 const rows=base.filter(([h,p])=>(!flt.pm||+p.on.slice(5,7)==+flt.pm)&&(flt.vv||!p.void)).sort((a,b)=>b[1].on.localeCompare(a[1].on)||b[1]._id-a[1]._id);
-const paidFee=new Set(all.filter(([h,p])=>!p.void&&FEE_PURPOSES.includes(p.purpose)&&+p.year==y).map(x=>x[0].id));
-const unpaid=FR().filter(r=>r.status!="Cancelled"&&r.exp&&+r.exp.slice(0,4)>=y&&(!r.issued||+r.issued.slice(0,4)<=y)&&(!flt.assoc||r.assoc==flt.assoc)&&!paidFee.has(r.id)).sort((a,b)=>a.assoc.localeCompare(b.assoc)||a.name.localeCompare(b.name));
+const paid=new Set(all.filter(([h,p])=>!p.void&&+p.on.slice(0,4)==y).map(x=>x[0].id));
+const unpaid=FR().filter(r=>r.status!="Cancelled"&&r.exp&&+r.exp.slice(0,4)>=y&&(!r.issued||+r.issued.slice(0,4)<=y)&&(!flt.assoc||r.assoc==flt.assoc)&&!paid.has(r.id)).sort((a,b)=>a.assoc.localeCompare(b.assoc)||a.name.localeCompare(b.name));
 return {y,years,base,rows,unpaid}}
 function pays(){if(!isAdm())return `<h2>Payments</h2><p>Available to administrators only.</p>`;
 const {y,years,base,rows,unpaid}=payData(),live=rows.filter(x=>!x[1].void),cap=300;
 const month=MSHORT.map((m,i)=>[m,base.filter(([h,p])=>!p.void&&+p.on.slice(5,7)==i+1).reduce((t,x)=>t+x[1].amount,0),m+" "+y]);
-const grp=k=>{const m={};live.forEach(x=>{const g=k(x);m[g]=m[g]||[0,0];m[g][0]++;m[g][1]+=x[1].amount});return Object.entries(m).sort((a,b)=>b[1][1]-a[1][1])};
-const sumTab=(title,head,list)=>`<div class="panel"><h3>${title}</h3><div class="tw"><table class="rt"><tr><th>${head}</th><th>Receipts</th><th>Amount</th></tr>${list.map(([g,v])=>`<tr><td data-label="${head}">${esc(g)}</td><td data-label="Receipts">${v[0]}</td><td data-label="Amount">${amountDisplay(v[1])}</td></tr>`).join("")||`<tr><td colspan="3">None</td></tr>`}<tr class="tot"><td>Total</td><td>${live.length}</td><td>${amountDisplay(sumP(live))}</td></tr></table></div></div>`;
+const grp={};live.forEach(([h,p])=>{grp[h.assoc]=grp[h.assoc]||[0,0];grp[h.assoc][0]++;grp[h.assoc][1]+=p.amount});const byA=Object.entries(grp).sort((a,b)=>b[1][1]-a[1][1]);
 const sel=(v,list,lbl,set)=>`<select onchange="${set}=this.value;draw()"><option value="">${lbl}</option>${list.map(o=>`<option value="${esc(o[0])}" ${String(o[0])==String(v)?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
-return `<div class="rpt"><h2>Payments</h2><p class="hint">Every recorded receipt. Record a payment from the holder's page (open a holder, then <b>+ Record payment</b>). Voided receipts are kept on record but left out of totals.</p>
-<div class="tools noprint"><input placeholder="Search holder or OR no." value="${esc(flt.q)}" oninput="flt.q=this.value;redraw()" id="q">
+return `<div class="rpt"><h2>Payments</h2><p class="hint">Who paid, how much, and the MTOP No. and OR No. from the cashier's receipt. Record one from the holder's page (open a holder, then <b>Payments › + Record payment</b>). Voided entries are kept but left out of totals.</p>
+<div class="tools noprint"><input placeholder="Search payer, holder, OR or MTOP no." value="${esc(flt.q)}" oninput="flt.q=this.value;redraw()" id="q">
 <select onchange="flt.y=this.value;draw()">${years.map(v=>`<option ${v==y?"selected":""}>${v}</option>`).join("")}</select>
-${sel(flt.pm,MSHORT.map((m,i)=>[i+1,m]),"Whole year","flt.pm")}${sel(flt.pp,PURPOSES.map(p=>[p,p]),"All purposes","flt.pp")}${sel(flt.assoc,[...A.TODA,...A.PODA].map(a=>[a,a]),"All associations","flt.assoc")}
+${sel(flt.pm,MSHORT.map((m,i)=>[i+1,m]),"Whole year","flt.pm")}${sel(flt.assoc,[...A.TODA,...A.PODA].map(a=>[a,a]),"All associations","flt.assoc")}
 <label class="chk"><input type="checkbox" ${flt.vv?"checked":""} onchange="flt.vv=this.checked;draw()"> Show voided</label>
 <button class="btn alt" onclick="payCsv('rows')">Export CSV</button><button class="btn alt" onclick="L('Printed payments report');print()">Print</button></div>
-<div class="rhead"><b>MUNICIPALITY OF MOGPOG</b><br>Collections Report · ${flt.pm?MSHORT[flt.pm-1]+" ":""}${y}${flt.pp?" · "+esc(flt.pp):""}${flt.assoc?" · "+esc(flt.assoc):""}</div>
-<div class="cards"><div class="card">Collected<b>${amountDisplay(sumP(live))}</b></div><div class="card">Receipts<b>${live.length}</b></div><div class="card">No fee recorded for ${y}<b>${unpaid.length}</b></div></div>
-${cols("Collections per month, "+y,month,amountDisplay)}
-<div class="two">${sumTab("By purpose","Purpose",grp(x=>x[1].purpose))}${sumTab("By association","Association",grp(x=>x[0].assoc))}</div>
-<div class="panel"><h3>Receipts (${rows.length})</h3><div class="tw"><table class="rt"><tr><th>Date</th><th>OR No.</th><th>Holder</th><th>Association</th><th>Purpose</th><th>For year</th><th>Amount</th><th>Status</th></tr>${rows.slice(0,cap).map(([h,p])=>`<tr class="${p.void?"voided":""}"><td data-label="Date">${esc(p.on)}</td><td data-label="OR No.">${esc(p.or)}</td><td data-label="Holder"><a onclick="prof(${h.id})">${esc(h.name)}</a></td><td data-label="Association">${esc(h.assoc)}</td><td data-label="Purpose">${esc(p.purpose)}</td><td data-label="For year">${esc(p.year)||"—"}</td><td data-label="Amount">${amountDisplay(p.amount)}</td><td data-label="Status">${p.void?"Voided":"Valid"}</td></tr>`).join("")||`<tr><td colspan="8">No receipts match these filters.</td></tr>`}</table></div>${rows.length>cap?`<p class="hint">Showing the first ${cap} of ${rows.length}. Export CSV for the full list.</p>`:""}</div>
-<div class="panel"><h3>No franchise or renewal fee recorded for ${y} (${unpaid.length})</h3><p class="hint" style="margin:0 0 8px">Operators whose franchise is valid in ${y} with no "Franchise fee" or "Renewal fee" receipt for ${y}. Cancelled and archived holders are left out. Receipts made before this feature was added will show here until they are recorded.</p><div class="tools noprint"><button class="btn alt" onclick="payCsv('unpaid')">Export CSV</button></div>
-<div class="tw"><table class="rt"><tr><th>Holder</th><th>Association</th><th>MTOP No.</th><th>Expires</th><th>Status</th></tr>${unpaid.slice(0,cap).map(r=>`<tr><td data-label="Holder"><a onclick="prof(${r.id})">${esc(r.name)}</a></td><td data-label="Association">${esc(r.assoc)}</td><td data-label="MTOP No.">${esc(r.mtop)}</td><td data-label="Expires">${esc(r.exp)}</td><td data-label="Status">${pill(eff(r))}</td></tr>`).join("")||`<tr><td colspan="5">Everyone has a fee recorded.</td></tr>`}</table></div>${unpaid.length>cap?`<p class="hint">Showing the first ${cap} of ${unpaid.length}. Export CSV for the full list.</p>`:""}</div>
+<div class="rhead"><b>MUNICIPALITY OF MOGPOG</b><br>Payments Record · ${flt.pm?MSHORT[flt.pm-1]+" ":""}${y}${flt.assoc?" · "+esc(flt.assoc):""}</div>
+<div class="cards"><div class="card">Total paid<b>${amountDisplay(sumP(live))}</b></div><div class="card">Payments<b>${live.length}</b></div><div class="card">No payment recorded for ${y}<b>${unpaid.length}</b></div></div>
+${cols("Payments per month, "+y,month,amountDisplay)}
+<div class="panel"><h3>By association</h3><div class="tw"><table class="rt"><tr><th>Association</th><th>Payments</th><th>Amount</th></tr>${byA.map(([g,v])=>`<tr><td data-label="Association">${esc(g)}</td><td data-label="Payments">${v[0]}</td><td data-label="Amount">${amountDisplay(v[1])}</td></tr>`).join("")||`<tr><td colspan="3">None</td></tr>`}<tr class="tot"><td>Total</td><td>${live.length}</td><td>${amountDisplay(sumP(live))}</td></tr></table></div></div>
+<div class="panel"><h3>Payments (${rows.length})</h3><div class="tw"><table class="rt"><tr><th>Date paid</th><th>OR No.</th><th>Paid by</th><th>Holder</th><th>MTOP No.</th><th>Association</th><th>Amount</th><th>Status</th></tr>${rows.slice(0,cap).map(([h,p])=>`<tr class="${p.void?"voided":""}"><td data-label="Date paid">${esc(p.on)}</td><td data-label="OR No.">${esc(p.or)}</td><td data-label="Paid by">${esc(p.payer||h.name)}</td><td data-label="Holder"><a onclick="prof(${h.id},'payments')">${esc(h.name)}</a></td><td data-label="MTOP No.">${esc(p.mtop||h.mtop)||"—"}</td><td data-label="Association">${esc(h.assoc)}</td><td data-label="Amount">${amountDisplay(p.amount)}</td><td data-label="Status">${p.void?"Voided":"Valid"}</td></tr>`).join("")||`<tr><td colspan="8">No payments match these filters.</td></tr>`}</table></div>${rows.length>cap?`<p class="hint">Showing the first ${cap} of ${rows.length}. Export CSV for the full list.</p>`:""}</div>
+<div class="panel"><h3>No payment recorded for ${y} (${unpaid.length})</h3><p class="hint" style="margin:0 0 8px">Operators whose franchise is valid in ${y} with no payment dated ${y}. Cancelled and archived holders are left out. Payments made before this feature was added show here until they are recorded.</p><div class="tools noprint"><button class="btn alt" onclick="payCsv('unpaid')">Export CSV</button></div>
+<div class="tw"><table class="rt"><tr><th>Holder</th><th>Association</th><th>MTOP No.</th><th>Expires</th><th>Status</th></tr>${unpaid.slice(0,cap).map(r=>`<tr><td data-label="Holder"><a onclick="prof(${r.id},'payments')">${esc(r.name)}</a></td><td data-label="Association">${esc(r.assoc)}</td><td data-label="MTOP No.">${esc(r.mtop)}</td><td data-label="Expires">${esc(r.exp)}</td><td data-label="Status">${pill(eff(r))}</td></tr>`).join("")||`<tr><td colspan="5">Everyone has a payment recorded.</td></tr>`}</table></div>${unpaid.length>cap?`<p class="hint">Showing the first ${cap} of ${unpaid.length}. Export CSV for the full list.</p>`:""}</div>
 <div class="sig"><div>Prepared by</div><div>Noted by</div></div></div>`}
 function payCsv(k){if(!isAdm())return;const {y,rows,unpaid}=payData();let head,body;
-if(k=="rows"){head=["Date","OR No.","Holder","Classification","Type","Association","Purpose","For year","Amount","Status","Void reason","Remarks"];body=rows.map(([h,p])=>[p.on,p.or,h.name,h.cls,h.cat,h.assoc,p.purpose,p.year,p.amount.toFixed(2),p.void?"Voided":"Valid",p.voidWhy,p.note])}
+if(k=="rows"){head=["Date paid","OR No.","Paid by","Holder","MTOP No.","Type","Association","Amount","Status","Void reason"];body=rows.map(([h,p])=>[p.on,p.or,p.payer||h.name,h.name,p.mtop||h.mtop,h.cat,h.assoc,p.amount.toFixed(2),p.void?"Voided":"Valid",p.voidWhy])}
 else{head=["Holder","Association","Type","MTOP No.","Expires","Status","Contact No."];body=unpaid.map(r=>[r.name,r.assoc,r.cat,r.mtop,r.exp,eff(r),r.phone])}
-dlf("payments-"+(k=="rows"?"receipts":"no-fee")+"-"+y+".csv",[head.map(cq).join(",")].concat(body.map(r=>r.map(cq).join(","))).join("\r\n"));L("Exported payments report ("+(k=="rows"?"receipts":"no fee recorded")+", "+y+")")}
+dlf("payments-"+(k=="rows"?"list":"none-recorded")+"-"+y+".csv",[head.map(cq).join(",")].concat(body.map(r=>r.map(cq).join(","))).join("\r\n"));L("Exported payments ("+(k=="rows"?"list":"no payment recorded")+", "+y+")")}
 
 /* ---------- Violations page ---------- */
 function vioData(){const q=lc(flt.q),st=flt.vs||"open",all=allVios();

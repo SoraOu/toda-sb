@@ -29,7 +29,7 @@
 <script>
 (function(){
   var sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY),$=function(i){return document.getElementById(i)};
-  var MSG={norole:"This account has no role assigned. Ask the administrator.",net:"Could not reach the server. Check your connection."};
+  var MSG={norole:"This account has no role assigned. Ask the administrator.",net:"Could not reach the server. Check your connection.",off:"This account's access has been turned off. Ask the Super Administrator."};
   var q=new URLSearchParams(location.search).get("err");if(q&&MSG[q])$("err").textContent=MSG[q];
   sb.auth.getSession().then(function(r){if(r.data.session&&!q)location.replace("dashboard.html")});
   $("f").addEventListener("submit",function(e){

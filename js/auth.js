@@ -20,11 +20,11 @@
 
   /* ---------- loading shell (cosmetic only; real access is enforced by the database) ---------- */
   // Keep in step with PAGES and MENU in app.js.
-  var PAGES = { "Dashboard": "dashboard.html", "Franchise Holders": "holders.html", "TODA Holders": "toda.html", "PODA Holders": "poda.html", "All Franchise": "all-franchise.html", "Expiration Monitoring": "expiration.html", "Renewal Season": "renewal.html", "Reports": "reports.html", "Data Quality": "data-quality.html", "Public Directory": "directory.html", "Activity Logs": "activity.html", "Pre-Registration": "pre-registration.html", "Payments": "payments.html", "Violations": "violations.html", "Associations": "associations.html" };
+  var PAGES = { "Dashboard": "dashboard.html", "Franchise Holders": "holders.html", "TODA Holders": "toda.html", "PODA Holders": "poda.html", "All Franchise": "all-franchise.html", "Expiration Monitoring": "expiration.html", "Renewal Season": "renewal.html", "Reports": "reports.html", "Data Quality": "data-quality.html", "Public Directory": "directory.html", "Activity Logs": "activity.html", "Pre-Registration": "pre-registration.html", "Payments": "payments.html", "Violations": "violations.html", "Associations": "associations.html", "Report Builder": "report-builder.html", "Users": "users.html", "Holder Profile": "holder.html" };
   var MENU = {
-    super_admin: ["Dashboard", "TODA Holders", "PODA Holders", "Franchise Holders", "All Franchise", "Pre-Registration", "Associations", "Expiration Monitoring", "Renewal Season", "Payments", "Violations", "Reports", "Data Quality", "Public Directory", "Activity Logs"],
-    admin: ["Dashboard", "Franchise Holders", "Pre-Registration"],
-    viewer: ["Dashboard", "Franchise Holders", "Expiration Monitoring"]
+    super_admin: ["Dashboard", "TODA Holders", "PODA Holders", "Franchise Holders", "All Franchise", "Pre-Registration", "Associations", "Expiration Monitoring", "Renewal Season", "Payments", "Violations", "Reports", "Report Builder", "Data Quality", "Public Directory", "Users", "Activity Logs", "Holder Profile"],
+    admin: ["Dashboard", "Franchise Holders", "Pre-Registration", "Holder Profile"],
+    viewer: ["Dashboard", "Franchise Holders", "Expiration Monitoring", "Holder Profile"]
   };
 
 
@@ -56,27 +56,48 @@
     "database": '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
     "user-plus": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
     "plus": '<path d="M5 12h14"/><path d="M12 5v14"/>',
-    "chevron-down": '<path d="m6 9 6 6 6-6"/>'
+    "chevron-down": '<path d="m6 9 6 6 6-6"/>',
+    "search": '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    "file-sliders": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 12h8"/><path d="M10 11v2"/><path d="M8 17h8"/><path d="M14 16v2"/>',
+    "user-cog": '<circle cx="18" cy="15" r="3"/><circle cx="9" cy="7" r="4"/><path d="M10 15H6a4 4 0 0 0-4 4v2"/><path d="m21.7 16.4-.9-.3"/><path d="m15.2 13.9-.9-.3"/><path d="m16.6 18.7.3-.9"/><path d="m19.1 12.2.3-.9"/><path d="m19.6 18.7-.4-1"/><path d="m16.8 12.3-.4-1"/><path d="m14.3 16.6 1-.4"/><path d="m20.7 13.8 1-.4"/>',
+    "arrow-left": '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'
   };
   window.mtIcon = function (n) { return '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (IC[n] || "") + "</svg>"; };
   var GROUPS = [
     ["Overview", [["Dashboard", "layout-dashboard"]]],
-    ["Registry", [["TODA Holders", "bike"], ["PODA Holders", "bus"], ["Franchise Holders", "id-card"], ["All Franchise", "layers"], ["Pre-Registration", "user-plus"], ["Associations", "building"]]],
-    ["Monitoring", [["Expiration Monitoring", "clock"], ["Renewal Season", "refresh-cw"], ["Payments", "wallet"], ["Violations", "triangle-alert"], ["Reports", "bar-chart"]]],
-    ["Administration", [["Data Quality", "shield-check"], ["Public Directory", "globe"], ["Activity Logs", "activity"]]]
+    ["Registry", [["TODA Holders", "bike"], ["PODA Holders", "bus"], ["Franchise Holders", "id-card"], ["All Franchise", "layers"], ["Pre-Registration", "user-plus"]]],
+    ["Monitoring", [["Expiration Monitoring", "clock"], ["Renewal Season", "refresh-cw"], ["Violations", "triangle-alert"]]],
+    ["Finance", [["Payments", "wallet"]]],
+    ["Reports", [["Reports", "bar-chart"], ["Report Builder", "file-sliders"], ["Data Quality", "shield-check"]]],
+    ["Administration", [["Associations", "building"], ["Users", "user-cog"], ["Public Directory", "globe"], ["Activity Logs", "activity"]]]
   ];
+  // groups the user folded away, remembered in this browser; the group of the open page always shows
+  function closedGroups() { try { return JSON.parse(localStorage.getItem("mtpfms-navg") || "[]"); } catch (e) { return []; } }
+  var LAST = null;
+  window.navGroup = function (name) {
+    var c = closedGroups(), i = c.indexOf(name);
+    if (i >= 0) c.splice(i, 1); else c.push(name);
+    try { localStorage.setItem("mtpfms-navg", JSON.stringify(c)); } catch (e) {}
+    var nav = document.getElementById("nav");
+    if (nav && LAST) { nav.innerHTML = window.mtNav(LAST[0], LAST[1], LAST[2]); var b = nav.querySelector('[data-ng="' + name + '"]'); if (b) b.focus(); }
+  };
   /* items = the role's MENU; spa = true once app.js can navigate without reloading */
   window.mtNav = function (items, active, spa) {
-    var h = "";
-    GROUPS.forEach(function (g) {
+    var h = "", closed = closedGroups();
+    LAST = [items, active, spa];
+    GROUPS.forEach(function (g, gi) {
       var rows = g[1].filter(function (m) { return items.indexOf(m[0]) >= 0; });
       if (!rows.length) return;
-      h += '<div class="ng" role="group" aria-label="' + g[0] + '"><div class="nh">' + g[0] + "</div>";
+      var here = rows.some(function (m) { return m[0] === active; }), shut = gi > 0 && !here && closed.indexOf(g[0]) >= 0, id = "ng-" + gi;
+      h += '<div class="ng' + (shut ? " shut" : "") + '" role="group" aria-label="' + g[0] + '">' +
+        (gi === 0 ? '<div class="nh">' + g[0] + "</div>"
+          : '<button type="button" class="nh nt" data-ng="' + g[0] + '" aria-expanded="' + !shut + '" aria-controls="' + id + '" onclick="navGroup(\'' + g[0] + '\')"><span>' + g[0] + "</span>" + window.mtIcon("chevron-down") + "</button>") +
+        '<div class="ngi" id="' + id + '">';
       rows.forEach(function (m) {
         var on = m[0] === active;
         h += '<a href="' + PAGES[m[0]] + '" title="' + m[0] + '"' + (on ? ' class="on" aria-current="page"' : "") + (spa ? " onclick=\"return spa(event,'" + m[0] + "')\"" : "") + ">" + window.mtIcon(m[1]) + "<span>" + m[0] + "</span></a>";
       });
-      h += "</div>";
+      h += "</div></div>";
     });
     h += '<div class="ng" role="group" aria-label="System"><div class="nh">System</div>' +
       '<a role="button" tabindex="0" title="Customization" onclick="window.openCust&&openCust()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();window.openCust&&openCust()}">' + window.mtIcon("palette") + "<span>Customization</span></a>" +
@@ -152,7 +173,7 @@
     location.replace("login.html" + (err ? "?err=" + err : ""));
   }
 
-  ["js/db.js", "js/features.js", "js/app.js"].forEach(function (u) {   // start downloading while we check the login
+  ["js/db.js", "js/features.js", "js/pages.js", "js/app.js"].forEach(function (u) {   // start downloading while we check the login
     var l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = u; document.head.appendChild(l);
   });
 
@@ -161,16 +182,18 @@
     var session = r.data && r.data.session;
     if (!session) return bounce();
     // role check and record loading run at the same time
-    var rolesQ = sb.from("mtpfms_roles").select("role,full_name").eq("user_id", session.user.id).maybeSingle();
+    var rolesQ = sb.from("mtpfms_roles").select("*").eq("user_id", session.user.id).maybeSingle();   // * : disabled_at exists only after 0010
     var dataQ = loadScript("js/db.js").then(function () { return window.DB.load(); }).then(function () { mark("records loaded"); });
     dataQ.catch(function () {});                       // handled below, once the role is known
     return rolesQ.then(function (q) {
       mark("role checked");
       if (q.error) return fail(q.error);
       if (!q.data) return sb.auth.signOut().finally(function () { bounce("norole"); });
+      if (q.data.disabled_at) return sb.auth.signOut().finally(function () { bounce("off"); });
       window.AUTH = { user: session.user, role: q.data.role, name: q.data.full_name };
       try { localStorage.setItem("mtpfms-role", q.data.role); } catch (e) {}
       return dataQ.then(function () { return loadScript("js/features.js"); })
+        .then(function () { return loadScript("js/pages.js"); })
         .then(function () { return loadScript("js/app.js"); })
         .then(function () { if (window.DB && window.DB.live) window.DB.live(); })
         .then(function () { mark("page drawn"); console.info("[MTPFMS load] " + marks.join(" | ")); })

@@ -31,3 +31,27 @@ Until it is run, the app still loads, but the new pages stay empty and saving a 
 - **Permanent delete** is refused for a holder with any payment or violation (0009 replaces `delete_holder`).
 - Menu: Super Administrator only, like the other management pages on this branch. The database (RLS) allows admin and super_admin.
 - Code: `js/features.js`, loaded between `js/db.js` and `js/app.js`. These writes go straight to the database, which writes the Activity Log entries.
+
+## Holder pages, search, report builder, users (experimental branch)
+**Run `supabase/migrations/0010_simple_payments_users.sql` in the Supabase SQL editor first** (after 0001-0009).
+Until it is run, recording a payment and the Users page show "The database needs an update first".
+
+- **Holder profile page** (`holder.html?id=…`): each holder has their own page instead of a pop-up, with tabs:
+  Overview, Permit, Payments, Violations and History. The tab is in the URL, so a link or a refresh opens the same tab.
+  Renew, Transfer, Archive and the payment/violation forms open at the top of the page. **Print permit** still prints two copies.
+- **Payments are simpler**: the cashier issues the official receipt in their own system. MTPFMS records only who paid,
+  the amount, the MTOP No. (copied from the holder) and the OR No. / date. The newest payment's OR No., date and amount
+  go on the permit. Voiding a wrong entry is still possible (it stays on record, marked voided).
+- **Global search** in the header (Ctrl+K or /): holders by name, MTOP, plate or OR No., payments by OR No. or payer,
+  and page names. Arrow keys and Enter open the result.
+- **Menu groups**: Overview, Registry, Monitoring, Finance, Reports, Administration. Click a group name to fold it;
+  the browser remembers. The group of the open page always shows.
+- **Report Builder** (`report-builder.html`): pick the data (association summary, franchise holders, payments,
+  violations, renewals), the period, filters and columns; print / save as PDF or export CSV. Presets are saved in the browser.
+  The association summary shows operators, drivers, total paid, renewed-on-time rate and open violations per association.
+- **Users** (`users.html`, Super Administrator): create the login in Supabase › Authentication › Users, then give it a role
+  here. Roles can be changed and access turned off (the account stays, its log entries stay). Nobody can change their own role,
+  and at least one active Super Administrator always remains (the database enforces both).
+- **Activity Logs**: filter by type, person and dates; "What changed" shows the old and new values. "Load older entries"
+  reads 500 more at a time.
+- Code: `js/pages.js` (loaded between `js/features.js` and `js/app.js`).

@@ -22,7 +22,8 @@
     try { return await all(table, cols, order, asc); } catch (e) { console.warn("skipped " + table + ": " + (e.message || e)); return []; }
   }
   function payOf(e) {
-    return { _id: e.id, on: e.paid_on, or: e.or_no, purpose: e.purpose, amount: Number(e.amount), year: e.for_year || "",
+    return { _id: e.id, on: e.paid_on, or: e.or_no, purpose: e.purpose || "", amount: Number(e.amount), year: e.for_year || "",
+      payer: e.payer_name || "", mtop: e.mtop_no || "",
       note: e.note || "", void: e.voided_on || null, voidWhy: e.void_reason || "", role: e.by_role };
   }
   function vioOf(e) {
@@ -46,6 +47,9 @@
     if (c === "P0001") return m;
     if (c === "42501" || /row-level security/i.test(m)) return "Your account is not allowed to make that change.";
     if (c === "23514") return "A required field is missing or invalid (" + m + ").";
+    // 0010 not run yet: new columns or functions are missing
+    if (c === "PGRST204" || c === "PGRST202" || /payer_name|mtop_no.*schema cache|admin_(list|set)_user/i.test(m))
+      return "The database needs an update first. Ask the administrator to run supabase/migrations/0010_simple_payments_users.sql.";
     return m;
   }
 
@@ -97,6 +101,9 @@
     return "Edited " + n + (parts.length ? ": " + parts.join("; ") : "");
   }
 
+  // [time text, role, action text, raw row] — the raw row feeds the Activity Logs filters and change details
+  function logRow(l) { return [new Date(l.at).toLocaleString(), l.role, fmtLog(l), l]; }
+
   /* ---------- load (before app.js starts) ---------- */
   async function load() {
     // all reads go out at the same time (they used to run one after another)
@@ -128,7 +135,7 @@
     });
 
     var log = [];
-    if (!R[6].error && R[6].data) log = R[6].data.map(function (l) { return [new Date(l.at).toLocaleString(), l.role, fmtLog(l)]; });
+    if (!R[6].error && R[6].data) log = R[6].data.map(logRow);
 
     // photos: private bucket -> signed URLs (4 hours), batches in parallel
     var withPh = data.filter(function (r) { return r._pp; }), jobs = [];
@@ -315,6 +322,8 @@
   function tryDraw() {
     var a = document.activeElement;   // never redraw under someone who is typing in a field
     if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.closest && a.closest("main")) { drawT = setTimeout(tryDraw, 2000); return; }
+    // an open form on the page (profile action panel, user editor) would lose what was typed
+    if (document.querySelector("main [data-hold]")) { drawT = setTimeout(tryDraw, 2000); return; }
     draw();
     if (Date.now() - lastNote > 10000 && typeof toast === "function") { lastNote = Date.now(); toast("Records updated from another device"); }
   }
@@ -390,7 +399,7 @@
     }
     if (t === "activity_log" && p.eventType === "INSERT") {
       if (window.AUTH && window.AUTH.user && n.user_id === window.AUTH.user.id) return false;   // own actions are already listed
-      log.unshift([new Date(n.at).toLocaleString(), n.role, fmtLog(n)]); return true;
+      log.unshift(logRow(n)); return true;
     }
     return false;
   }
@@ -421,8 +430,11 @@
   /* ---------- payments, violations, associations: written straight to the database ---------- */
   async function one(q) { var r = await q; if (r.error) throw new Error(friendly(r.error)); return r.data; }
   async function addPayment(h, p) {
-    var row = await one(sb.from("holder_payments").insert({ holder_id: h.id, paid_on: p.on, or_no: p.or, purpose: p.purpose,
-      amount: p.amount, for_year: p.year || null, note: p.note || null }).select("*").single());
+    var ins = { holder_id: h.id, paid_on: p.on, or_no: p.or, purpose: p.purpose || null, amount: p.amount,
+      for_year: p.year || null, note: p.note || null };
+    if (p.payer) ins.payer_name = p.payer;     // payer and MTOP No. need migration 0010
+    if (p.mtop) ins.mtop_no = p.mtop;
+    var row = await one(sb.from("holder_payments").insert(ins).select("*").single());
     var o = payOf(row); h.pay = h.pay || []; h.pay.unshift(o); return o;
   }
   async function voidPayment(h, p, why) {
@@ -462,7 +474,31 @@
     return { old: old || null, rec: assocOf(row) };
   }
 
+  /* ---------- users (Super Administrator, migration 0010) ---------- */
+  async function users() {
+    var r = await sb.rpc("admin_list_users");
+    if (r.error) throw new Error(friendly(r.error));
+    return r.data || [];
+  }
+  async function setUser(id, role, name, active) {
+    var r = await sb.rpc("admin_set_user", { p_user: id, p_role: role, p_name: name || null, p_active: !!active });
+    if (r.error) throw new Error(friendly(r.error));
+  }
+  // older Activity Log entries, 500 at a time
+  async function moreLog() {
+    var have = log.filter(function (l) { return l[3]; }).length;
+    var q = await sb.from("activity_log").select("*").order("id", { ascending: false }).range(have, have + 499);
+    if (q.error) throw new Error(friendly(q.error));
+    var ids = new Set(log.map(function (l) { return l[3] && l[3].id; }));
+    q.data.forEach(function (l) { if (!ids.has(l.id)) log.push(logRow(l)); });
+    return q.data.length;
+  }
+  var HIDE = { photo_path: 1, id: 1, created_at: 1, updated_at: 1 };
+
   window.DB = {
+    users: users, setUser: setUser, moreLog: moreLog,
+    logLabel: function (k) { return LBL[k] || { mtop_year: "MTOP year", full_name: "name", role: "role", access: "access" }[k] || k; },
+    logValue: function (k, v) { return HIDE[k] ? "(changed)" : show(k, v); },
     addPayment: addPayment, voidPayment: voidPayment, addViolation: addViolation,
     settleViolation: settleViolation, voidViolation: voidViolation, saveAssoc: saveAssoc,
     get loadedAt() { return loadedAt; },

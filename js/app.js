@@ -1,7 +1,7 @@
 /* ===== Operator's Permit: assets load once per page, only the profile popup uses them ===== */
 (function(){var d=document,h=d.head;["https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600;1,700&display=swap","css/permit.css"].forEach(function(u){var l=d.createElement("link");l.rel="stylesheet";l.href=u;h.appendChild(l)});var sc=d.createElement("script");sc.src="js/permit.js";h.appendChild(sc)})();
 /* ===== Multi-page additions (everything below the marker "ORIGINAL DEMO CODE" is the demo, lightly patched) ===== */
-const PAGES={"Dashboard":"dashboard.html","Franchise Holders":"holders.html","TODA Holders":"toda.html","PODA Holders":"poda.html","All Franchise":"all-franchise.html","Expiration Monitoring":"expiration.html","Renewal Season":"renewal.html","Reports":"reports.html","Data Quality":"data-quality.html","Public Directory":"directory.html","Activity Logs":"activity.html","Pre-Registration":"pre-registration.html","Payments":"payments.html","Violations":"violations.html","Associations":"associations.html"};
+const PAGES={"Dashboard":"dashboard.html","Franchise Holders":"holders.html","TODA Holders":"toda.html","PODA Holders":"poda.html","All Franchise":"all-franchise.html","Expiration Monitoring":"expiration.html","Renewal Season":"renewal.html","Reports":"reports.html","Data Quality":"data-quality.html","Public Directory":"directory.html","Activity Logs":"activity.html","Pre-Registration":"pre-registration.html","Payments":"payments.html","Violations":"violations.html","Associations":"associations.html","Report Builder":"report-builder.html","Users":"users.html","Holder Profile":"holder.html"};
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function qsOf(f){var d=fresh(),p=new URLSearchParams();Object.keys(d).forEach(function(k){if(k=="all")return;if(f[k]!==d[k]&&f[k]!==""&&f[k]!=null)p.set(k,typeof d[k]=="boolean"?(f[k]?"1":"0"):f[k])});var s=p.toString();return s?"?"+s:""}
 function readQS(){var d=fresh(),o={},p=new URLSearchParams(location.search);Object.keys(d).forEach(function(k){if(k=="all"||!p.has(k))return;var v=p.get(k);o[k]=typeof d[k]=="number"?(+v||d[k]):typeof d[k]=="boolean"?v=="1":v});return o}
@@ -49,11 +49,12 @@ const days=r=>Math.ceil((new Date(r.exp)-new Date(iso(0)))/864e5);
 const eff=r=>r.status=="Active"&&days(r)<0?"Expired":r.status;
 const pill=s=>`<span class="pill ${s}">${s}</span>`;
 const isAdm=()=>role=="super_admin";
-const MENU={super_admin:["Dashboard","TODA Holders","PODA Holders","Franchise Holders","All Franchise","Pre-Registration","Associations","Expiration Monitoring","Renewal Season","Payments","Violations","Reports","Data Quality","Public Directory","Activity Logs"],
-admin:["Dashboard","Franchise Holders","Pre-Registration"],
-viewer:["Dashboard","Franchise Holders","Expiration Monitoring"]};
+// Keep in step with MENU in auth.js. "Holder Profile" is a page with no menu entry (opened from any list).
+const MENU={super_admin:["Dashboard","TODA Holders","PODA Holders","Franchise Holders","All Franchise","Pre-Registration","Associations","Expiration Monitoring","Renewal Season","Payments","Violations","Reports","Report Builder","Data Quality","Public Directory","Users","Activity Logs","Holder Profile"],
+admin:["Dashboard","Franchise Holders","Pre-Registration","Holder Profile"],
+viewer:["Dashboard","Franchise Holders","Expiration Monitoring","Holder Profile"]};
 function setRole(r){role=r;try{localStorage.setItem("mtpfms-role",r)}catch(e){}if(!MENU[r].includes(view))return go(MENU[r][0]);draw()}
-function fresh(p){return Object.assign({q:"",assoc:"",st:"",br:"",cl:"",exp:"",arch:false,sort:"",dir:1,pg:0,ps:25,all:false,y:"",sg:"",pm:"",pp:"",vs:"",vv:false},p||{})}
+function fresh(p){return Object.assign({q:"",assoc:"",st:"",br:"",cl:"",exp:"",arch:false,sort:"",dir:1,pg:0,ps:25,all:false,y:"",sg:"",pm:"",pp:"",vs:"",vv:false,id:"",tab:"",lu:"",la:"",lf:"",lt:""},p||{})}
 /* In-app navigation without a page reload. The .html URLs still work for refresh, bookmarks and new tabs. */
 function nav(v,p){if(!MENU[role].includes(v))return;closeModal();view=v;flt=fresh(p);document.title=v+" – MTPFMS";try{history.pushState(null,"",PAGES[v]+qsOf(flt))}catch(e){location.href=PAGES[v]+qsOf(flt);return}draw();window.scrollTo(0,0)}
 function spa(e,v){if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button>0)return true;nav(v);return false}
@@ -61,7 +62,7 @@ function goF(v,p){nav(v,p)}
 function go(v){nav(v)}
 window.addEventListener("popstate",function(){var f=location.pathname.split("/").pop(),k=Object.keys(PAGES).find(function(x){return PAGES[x]==f});if(!k||!MENU[role].includes(k))return;closeModal();view=k;flt=fresh(readQS());document.title=k+" – MTPFMS";draw()});
 function draw(){if(view!="Pre-Registration")preNewSet.clear();document.getElementById("bk").innerHTML=hdrTools();document.body.classList.toggle("vw",role=="viewer");document.body.classList.remove("pn");document.getElementById("nav").innerHTML=window.mtNav(MENU[role],view,true);document.getElementById("nav").classList.remove("open");
-const V={"Dashboard":dash,"TODA Holders":()=>reg("TODA"),"PODA Holders":()=>reg("PODA"),"Franchise Holders":()=>reg(null),"All Franchise":allfr,"Renewal Season":renew,"Reports":reports,"Data Quality":dq,"Vehicle Registry":vehicles,"Associations":assocs,"Expiration Monitoring":expiry,"Public Directory":pubdir,"Activity Logs":logs,"Pre-Registration":prereg,"Payments":pays,"Violations":vios};
+const V={"Dashboard":dash,"TODA Holders":()=>reg("TODA"),"PODA Holders":()=>reg("PODA"),"Franchise Holders":()=>reg(null),"All Franchise":allfr,"Renewal Season":renew,"Reports":reports,"Data Quality":dq,"Vehicle Registry":vehicles,"Associations":assocs,"Expiration Monitoring":expiry,"Public Directory":pubdir,"Activity Logs":logs,"Pre-Registration":prereg,"Payments":pays,"Violations":vios,"Holder Profile":holderPage,"Report Builder":rbuild,"Users":usersPage};
 document.getElementById("main").innerHTML=(storeOK?"":`<div class="note">This browser is blocking storage, so new records will be lost when you close the page. Open the file directly in Chrome or Edge, or use Export backup after adding records.</div>`)+(V[view]?V[view]():`<h2>${view}</h2><div class="panel">Not built in this demo yet.</div>`)}
 function bars(rows,cls){const mx=Math.max(1,...rows.map(r=>r[1]));return rows.map(r=>`<div class="bar"><span>${esc(r[0])}</span><i class="${cls||""}" style="width:${r[1]/mx*100}%"></i><b>${r[1]}</b></div>`).join("")}
 let DC=[];function dcard(i){const x=DC[i];if(x)goF(x[2],x[3])}
@@ -233,7 +234,7 @@ return `<h2>Pre-Registration</h2>`+(sup?`<p class="note">Admins pre-register a n
 async function preAdd(e){e.preventDefault();const f=e.target,nm=f.pname.value.trim(),msg=document.getElementById("premsg"),b=document.getElementById("prebtn");msg.textContent="";if(!nm){msg.textContent="Enter the full name.";return}b.disabled=true;try{const r=await DB.preAdd(nm);toast("Pre-registered "+r.name+" · MTOP No. "+r.mtop_no);draw()}catch(err){msg.textContent="Could not pre-register: "+err.message;b.disabled=false}}
 function preComplete(id){const p=PRE().find(x=>x.id==id);if(p)openForm(null,p)}
 async function preDiscard(id){const p=PRE().find(x=>x.id==id);if(!p||!confirm("Discard pre-registration "+p.mtop_no+" ("+p.name+")? The number will not be reused."))return;try{await DB.preDiscard(id);draw();toast("Discarded "+p.mtop_no)}catch(err){toast("Could not discard: "+err.message)}}
-function goHolder(id){const r=data.find(x=>x.id==id);if(!r)return;const v=r.cat+" Holders";nav(MENU[role].includes(v)?v:"Franchise Holders",{q:r.name})}
+function goHolder(id){if(data.some(x=>x.id==id))prof(id)}
 const XB=[["x4","Expired 181+ days",r=>days(r)<=-181&&r.status!="Cancelled"],["x3","Expired 91–180 days",r=>days(r)<=-91&&days(r)>=-180&&r.status!="Cancelled"],["x2","Expired 31–90 days",r=>days(r)<=-31&&days(r)>=-90&&r.status!="Cancelled"],["x1","Expired 1–30 days",r=>days(r)<0&&days(r)>=-30&&r.status!="Cancelled"],["w1","Expires within 30 days",r=>days(r)>=0&&days(r)<=30],["w2","31–60 days left",r=>days(r)>30&&days(r)<=60],["w3","61–90 days left",r=>days(r)>60&&days(r)<=90]];
 let xv=lsGet("mtpfms-xv")=="list"?"list":"cards";function setXV(v){xv=v;try{localStorage.setItem("mtpfms-xv",v)}catch(e){}draw()}
 const xl=r=>{const d=days(r);return d<0?-d+" days ago":d==0?"Expires today":d+" days left"};
@@ -253,7 +254,7 @@ function renderCust(){document.getElementById("cust").innerHTML=`<div class="dh"
 function openCust(){const d=document.getElementById("cust");if(d.classList.contains("open"))return closeCust();renderCust();d.classList.add("open");document.getElementById("cbk").classList.add("open")}
 function closeCust(){document.getElementById("cust").classList.remove("open");document.getElementById("cbk").classList.remove("open")}
 document.addEventListener("keydown",e=>{if(e.key=="Escape")closeCust()});
-function logs(){return `<h2>Activity Logs</h2><div class="tw"><table class="rt"><tr><th>Time</th><th>Role</th><th>Action</th></tr>${log.map(l=>`<tr><td data-label="Time">${l[0]}</td><td data-label="Role">${l[1]}</td><td data-label="Action" style="white-space:normal">${esc(l[2])}</td></tr>`).join("")||"<tr><td colspan=3>No activity yet. Add or edit a record to see entries.</td></tr>"}</table></div>`}
+/* logs(): moved to js/pages.js (Activity Logs with filters and change details) */
 function L(a){log.unshift([new Date().toLocaleString(),role,a]);if(!/^(Viewed|Printed|Exported) /.test(a))chg++;persist()}
 function closeModal(){camStop();shot=null;editId=null;PA=null;imp=null;document.getElementById("modal").innerHTML=""}
 function pa(id,t){PA=t?{id,t}:null;prof(id)}
@@ -272,24 +273,18 @@ return `<article class="permit"><div class="permit__overlay" role="presentation"
 <div class="permit__sign permit__sign--approved"><p class="permit__sign-label">Approved by:</p><p class="permit__sign-name">Augusto Leo M. Livelo</p><p class="permit__sign-role">Municipal Vice Mayor/MTFRB Chairman</p></div>
 <p class="permit__notice">This franchise is valid subject to vehicle registration with the Land Transportation Office (LTO). <strong>This Franchise is <span class="permit__notice-alert">NOT TRANSFERABLE.</span></strong></p>
 <footer class="permit__footer"><p class="permit__footer-note">**Para po sa inyong hinaing at reklamo, maaari pong makipag-ugnayan sa mga numerong ito.**</p><p class="permit__footer-contacts"><span>PNP Hotline: (042) 332-0613 / 09392710071</span><span>LTO: 331-1526</span><span>MTFRB: 0938-354-3149</span></p></footer></article>`}
-function permitFit(){const sh=document.querySelector("#modal .permit-sheet");if(!sh)return;sh.style.zoom="";if(window.fitPermits)window.fitPermits(sh);const w=sh.parentNode.clientWidth,z=Math.min(1,w/940);if(z<1)sh.style.zoom=z}
+function permitFit(){document.querySelectorAll(".permit-sheet").forEach(sh=>{sh.style.zoom="";if(window.fitPermits)window.fitPermits(sh);const w=sh.parentNode.clientWidth,z=Math.min(1,w/940);if(w&&z<1)sh.style.zoom=z})}
 window.addEventListener("resize",permitFit);
-function printPermit(){document.body.classList.add("pp");const d=()=>{document.body.classList.remove("pp");window.removeEventListener("afterprint",d)};window.addEventListener("afterprint",d);print()}
-function prof(id){const r=data.find(x=>x.id==id);if(!isAdm())L("Viewed "+r.name);const ad=isAdm(),sa=role=="super_admin",dr=r.cls=="Driver",op=dr&&data.find(x=>x.id==r.asg),dl=D().filter(x=>x.asg==r.id),V=v=>esc(v)||"—",K=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`,act=PA&&PA.id==id?PA.t:null,canRenew=ad&&!dr&&!r.arch&&r.status!="Suspended"&&r.status!="Cancelled";
-const cy=+iso(0).slice(0,4),ey=!dr&&r.exp?+r.exp.slice(0,4):cy,sug=!dr&&days(r)<0?Math.max(cy,ey):ey+1;
-const panel=xPanel(r,act)||(act=="transfer"?trPanel(r):act=="renew"?`<div class="note act noprint"><b>Renew franchise</b> (current expiry ${V(r.exp)}). Valid until December 31, <select id="ry">${[sug,sug+1].map(y=>`<option>${y}</option>`).join("")}</select><br><button class="btn" onclick="doRenew(${r.id})">Confirm renewal</button><button class="btn alt" onclick="pa(${r.id},null)">Cancel</button></div>`:
-act=="delete"?delPanel(r):act=="archive"?`<div class="note act noprint">${dl.length?`<b>Cannot archive yet.</b> This operator still has ${dl.length} active driver${dl.length>1?"s":""}. Archive or reassign them first.<br><button class="btn alt" onclick="pa(${r.id},null)">OK</button>`:`<b>Archive this record?</b> It will be hidden from lists, the dashboard and the public directory, and can be restored by a Super Administrator.<br><button class="btn" onclick="doArchive(${r.id})">Confirm archive</button><button class="btn alt" onclick="pa(${r.id},null)">Cancel</button>`}</div>`:"");
-const hs=r.hist||[];
-document.getElementById("modal").innerHTML=`<div class="modal"><div class="mb wide"><div class="mh"><h2>${esc(r.name)}${r.arch?` <small>(archived)</small>`:""}</h2><div class="noprint">${ad&&!r.arch?`<button class="btn alt" onclick="openForm(${r.id})">Edit</button>`:""}${canRenew?`<button class="btn alt" onclick="pa(${r.id},'renew')">Renew</button>`:""}${ad&&!dr&&!r.arch?`<button class="btn alt" onclick="pa(${r.id},'transfer')">Transfer</button>`:""}${sa&&!r.arch?`<button class="btn alt" onclick="pa(${r.id},'archive')">Archive</button>`:""}${sa&&r.arch?`<button class="btn alt" onclick="doRestore(${r.id})">Restore</button>`:""}${sa&&r.arch?`<button class="btn danger" onclick="pa(${r.id},'delete')">Delete permanently</button>`:""}${ad?`<button class="btn alt" onclick="print()">Print</button>`:""}${ad&&!dr?`<button class="btn alt" onclick="printPermit()">Print permit</button>`:""}<button class="btn" onclick="closeModal()">Close</button></div></div>${panel}
-<div class="pg"${dr?"":` style="grid-template-columns:minmax(0,1fr)"`}><div class="pd">
-<section><h3>Personal Information</h3><dl class="kv">${K("Barangay",V(r.brgy))}${ad?K("Address",V(r.addr))+K("Contact no.",V(r.phone)):K("Contact details","<i>Restricted</i>")}</dl></section>
-<section><h3>Franchise Information</h3><dl class="kv">${K("Classification",r.cls)}${K("Type",r.cat)}${K("Association",V(r.assoc))}${dr?K("Operator",op?`<a onclick="prof(${op.id})">${esc(op.name)}</a>`:"—"):K("Date issued",V(r.issued))+K("Expires",V(r.exp))+K("Status",pill(eff(r)))+K("Amount",amountDisplay(r.amount))}</dl>${dr?`<p class="hint">A driver holds no franchise or vehicle of their own.</p>`:""}${dl.length?`<h4>Drivers</h4><ul>${dl.map(d=>`<li>↳ <a onclick="prof(${d.id})">${esc(d.name)}</a></li>`).join("")}</ul>`:""}${hs.length?`<h4>Renewal history</h4><ul class="hist">${hs.map(h=>`<li>${esc(h.at)}: ${esc(h.from)} → ${esc(h.to)}</li>`).join("")}</ul>`:""}</section>
-${dr?"":histSec(r)}
-${extraSec(r)}
-${dr?"":`<section><h3>Vehicle Information</h3><dl class="kv">${K("Plate no.",V(r.plate))}${K("MTOP No.",V(r.mtop))}${K("OR No.",V(r.or))}${K("OR date issued",V(r.ordate))+K("(LTO) OR Issued",V(r.ltoor))}${K("Vehicle type",V(r.vtype))}${K("Make and model",V(r.model))}${K("Color",V(r.color))}${K("Engine No.",V(r.engine))}${ad?K("Chassis No.",V(r.chassis)):K("Chassis No.","<i>Restricted</i>")}</dl></section>`}
-</div>${dr?`<div class="pi"><div class="idc"><div class="h">MUNICIPALITY OF MOGPOG · FRANCHISE HOLDER ID</div><div class="b">${r.photo?`<img class="pghd" src="${r.photo}">`:`<div class="ph">No photo</div>`}<dl><dt>Name:</dt><dd>${esc(r.name)}</dd><dt>Classification / Type:</dt><dd>${r.cls} · ${r.cat}</dd><dt>Association:</dt><dd>${esc(r.assoc)}</dd>${dr&&op?`<dt>Operator:</dt><dd>${esc(op.name)}</dd>`:""}<dt>Expires:</dt><dd>${dr?"—":r.exp}</dd></dl></div>
-<div class="vf">Verify: /verify/${r.ref} (QR image not generated in this demo)</div></div>
-${ad?`<div class="noprint upl"><input type="file" accept="image/*" onchange="photo(${r.id},this)"><div>Upload photo (stays in this page only)</div></div>`:""}</div>`:""}</div>${dr?"":`<section class="permit-wrap"><h3>Motorized Tricycle Operator’s Permit</h3><div class="permit-sheet">${permitCard(r,ad)}<div class="permit-copy2">${permitCard(r,ad)}</div></div></section>${ad?`<div class="noprint upl"><input type="file" accept="image/*" onchange="photo(${r.id},this)"><div>Upload photo (stays in this page only)</div></div>`:""}`}</div></div>`;permitFit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(permitFit)}
+/* Print permit: the profile is a page now, so the two copies go into a print-only popup (permit.css body.pp rules). */
+function printPermit(id){const r=data.find(x=>x.id==(id||+flt.id));if(!r||r.cls=="Driver")return;const ad=isAdm();
+g$("modal").innerHTML=`<div class="modal"><div class="mb wide"><section class="permit-wrap"><div class="permit-sheet">${permitCard(r,ad)}<div class="permit-copy2">${permitCard(r,ad)}</div></div></section></div></div>`;
+if(window.fitPermits)window.fitPermits(g$("modal"));document.body.classList.add("pp");
+const d=()=>{document.body.classList.remove("pp");g$("modal").innerHTML="";window.removeEventListener("afterprint",d)};window.addEventListener("afterprint",d);L("Printed permit for "+r.name);print()}
+/* Profile: its own page (holder.html?id=), drawn by holderPage() in js/pages.js. Already on it: just redraw (keeps the tab). */
+let profBack=false;
+function prof(id,tab){const r=data.find(x=>x.id==id);if(!r)return toast("That record is not loaded any more. Refresh the page.");
+if(view=="Holder Profile"&&+flt.id==id){if(tab)flt.tab=tab;return draw()}
+if(!isAdm())L("Viewed "+r.name);profBack=view!="Holder Profile"||profBack;const keep=PA&&PA.id==id?PA:null;nav("Holder Profile",{id:String(id),tab:tab||""});if(keep){PA=keep;draw()}}
 function doRenew(id){const r=data.find(x=>x.id==id);if(!r||!isAdm())return;if(r.status=="Suspended"||r.status=="Cancelled")return toast("Set the status to Active first (Edit), then renew.");if(openV(r).length)return toast("Settle or void this holder's open violations first.");
 const to=g$("ry").value+"-12-31";if(to<=r.exp)return toast("The new expiry must be later than "+r.exp+".");r.hist=r.hist||[];r.hist.unshift({at:iso(0),from:r.exp,to,role});const from=r.exp;r.exp=to;r.status="Active";L("Renewed "+r.name+": expiry "+from+" → "+to);PA=null;draw();prof(id);toast("Renewed until "+to)}
 function doArchive(id){const r=data.find(x=>x.id==id);if(role!="super_admin"||!r)return;if(D().some(d=>d.asg==id))return toast("Archive or reassign this operator's drivers first.");r.arch=iso(0);L("Archived "+r.name);closeModal();draw();toast("Archived "+r.name)}
@@ -304,7 +299,7 @@ if(g$("dn").value.trim().toLowerCase()!=String(r.name).trim().toLowerCase())retu
 b.disabled=true;m.textContent=" Deleting…";
 try{if(window.DB&&DB.remove)await DB.remove(id);else{const i=data.indexOf(r);if(i>=0)data.splice(i,1)}}
 catch(e){b.disabled=false;m.textContent=" Not deleted: "+(e&&e.message||e);return}
-L("Permanently deleted holder #"+id);closeModal();draw();toast("Record permanently deleted")}
+L("Permanently deleted holder #"+id);closeModal();nav("Franchise Holders",{arch:true});toast("Record permanently deleted")}
 function doRestore(id){const r=data.find(x=>x.id==id);if(role!="super_admin"||!r)return;r.arch=null;L("Restored "+r.name);draw();prof(id);toast("Restored "+r.name)}
 function photo(id,el){const f=el.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{data.find(x=>x.id==id).photo=rd.result;L("Photo updated #"+id);prof(id)};rd.readAsDataURL(f)}
 let shot=null,strm=null;
@@ -407,5 +402,5 @@ dlf("data-quality-"+t+"-"+iso(0)+".csv",[head.map(cq).join(",")].concat(body.map
 
 (function(){var _d=draw;draw=function(){_d();try{history.replaceState(null,"",location.pathname+qsOf(flt))}catch(e){}}})();
 document.getElementById("role").value=role;
-applyTheme();
+applyTheme();initSearch();
 if(!MENU[role].includes(view))location.replace(PAGES[MENU[role][0]]);else draw();
