@@ -2,11 +2,20 @@
 -- Run in the Supabase SQL editor after 0001-0009, BEFORE deploying the matching JS.
 
 -- ========== 1. PAYMENTS: who paid, how much, MTOP No., OR No. ==========
--- The cashier issues the official receipt in their own system. MTPFMS only keeps
+-- The encoder (super_admin) records payments; the cashier side (admin) only does
+-- pre-registration and gets the automatic MTOP No. MTPFMS only keeps
 -- the payer, the amount, the MTOP No. and the OR No. / date so the permit can print them.
 alter table holder_payments add column if not exists payer_name text;
 alter table holder_payments add column if not exists mtop_no    text;
 alter table holder_payments alter column purpose drop not null;   -- optional now (violation fines still set it)
+
+-- Only the encoder (super_admin) reads or writes payments. 0009 let admin in too; admin is the cashier side.
+drop policy if exists payments_read on holder_payments;
+drop policy if exists payments_ins  on holder_payments;
+drop policy if exists payments_upd  on holder_payments;
+create policy payments_read on holder_payments for select to authenticated using (is_super());
+create policy payments_ins  on holder_payments for insert to authenticated with check (is_super());
+create policy payments_upd  on holder_payments for update to authenticated using (is_super()) with check (is_super());
 
 -- Payer and MTOP No. are copied from the holder when the app does not send them.
 -- They are kept on the receipt, so a later transfer or a new MTOP numbering year does not rewrite old payments.

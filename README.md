@@ -39,7 +39,8 @@ Until it is run, recording a payment and the Users page show "The database needs
 - **Holder profile page** (`holder.html?id=…`): each holder has their own page instead of a pop-up, with tabs:
   Overview, Permit, Payments, Violations and History. The tab is in the URL, so a link or a refresh opens the same tab.
   Renew, Transfer, Archive and the payment/violation forms open at the top of the page. **Print permit** still prints two copies.
-- **Payments are simpler**: the cashier issues the official receipt in their own system. MTPFMS records only who paid,
+- **Payments are simpler**: the encoder (Super Administrator) records each payment; the cashier side (Administrator) only does
+  pre-registration and gets the automatic MTOP No. MTPFMS records only who paid,
   the amount, the MTOP No. (copied from the holder) and the OR No. / date. The newest payment's OR No., date and amount
   go on the permit. Voiding a wrong entry is still possible (it stays on record, marked voided).
 - **Global search** in the header (Ctrl+K or /): holders by name, MTOP, plate or OR No., payments by OR No. or payer,

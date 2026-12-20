@@ -1,5 +1,5 @@
 /* ===== Payments, violations, associations, dashboard trends =====
-   Payments (0010): the cashier issues the receipt in their own system. A payment here is only the record of
+   Payments (0010): the encoder (Super Administrator) records each payment. A payment is only the record of
    who paid, the amount, the MTOP No. and the OR No. / date, which also go on the permit.
    Loaded after db.js and BEFORE app.js. Nothing here runs at load time: every function is
    called later by app.js (draw, prof, dash), so app.js globals (data, A, flt, esc, ...) exist by then.
@@ -63,7 +63,7 @@ if(k=="voidv"&&v&&!v.void)return voidPanel(r,"v",v);
 if(k=="voidp"&&p&&!p.void)return voidPanel(r,"p",p);
 return ""}
 function payPanel(r){const later=!r.ordate||iso(0)>=r.ordate;
-return `<div class="note act noprint"><b>Record a payment</b> <span class="hint" style="margin:0">Copy the details from the cashier's official receipt.</span><div class="f" style="margin-top:6px"><label>Paid by*<input id="ppay" value="${esc(r.name)}" autocomplete="off"></label><label>Amount (₱)*<input id="pamt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>MTOP No.<input id="pmtop" value="${esc(r.mtop)}" readonly title="From the holder's record"></label><label>OR No.*<input id="por" autocomplete="off"></label><label>Date paid*<input type="date" id="pon" value="${iso(0)}"></label></div>
+return `<div class="note act noprint"><b>Record a payment</b> <span class="hint" style="margin:0">Encoder: copy the payer, amount and OR No. from the official receipt.</span><div class="f" style="margin-top:6px"><label>Paid by*<input id="ppay" value="${esc(r.name)}" autocomplete="off"></label><label>Amount (₱)*<input id="pamt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>MTOP No.<input id="pmtop" value="${esc(r.mtop)}" readonly title="From the holder's record"></label><label>OR No.*<input id="por" autocomplete="off"></label><label>Date paid*<input type="date" id="pon" value="${iso(0)}"></label></div>
 <p class="hint">${later?"The OR No., date and amount printed on the permit are replaced with this payment.":"This holder's permit already shows a newer receipt ("+esc(r.ordate)+"). A payment dated earlier is recorded without changing the permit."}</p>
 <button class="btn" id="pgo" onclick="doPay(${r.id})">Save payment</button><button class="btn alt" onclick="pa(${r.id},null)">Cancel</button></div>`}
 function vioPanel(r){return `<div class="note act noprint"><b>Record a violation</b><div class="f" style="margin-top:6px"><label>Date committed*<input type="date" id="von" value="${iso(0)}"></label><label>Violation*<input id="vwhat" list="vlist" placeholder="Choose or type"></label><label>Place<input id="vplace"></label><label>Ticket / citation No.<input id="vticket"></label><label>Fine (₱)<input id="vfine" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>Remarks<input id="vnote"></label></div>
@@ -79,7 +79,7 @@ return `<div class="note act noprint"><b>Void ${what}?</b> It stays on record, m
 async function doPay(id){const r=data.find(x=>x.id==id);if(!r||!isAdm()||r.arch||!needSaved(r))return;
 const on=g$("pon").value,orn=g$("por").value.trim(),amt=g$("pamt").value.trim(),payer=g$("ppay").value.trim();
 if(!payer)return toast("Enter who paid.");if(!amtOK(amt))return toast("Amount must be a number with up to 2 decimal places.");
-if(!orn)return toast("Enter the OR number from the cashier's receipt.");if(!on)return toast("Enter the date paid.");if(on>iso(0))return toast("The date paid cannot be in the future.");
+if(!orn)return toast("Enter the OR number from the official receipt.");if(!on)return toast("Enter the date paid.");if(on>iso(0))return toast("The date paid cannot be in the future.");
 const dup=allPays().find(([h,p])=>!p.void&&lc(p.or)==lc(orn));
 if(dup&&!confirm("OR "+orn+" is already recorded for "+dup[0].name+". Record it again?"))return;
 busyBtn("pgo",true);
@@ -123,7 +123,7 @@ const {y,years,base,rows,unpaid}=payData(),live=rows.filter(x=>!x[1].void),cap=3
 const month=MSHORT.map((m,i)=>[m,base.filter(([h,p])=>!p.void&&+p.on.slice(5,7)==i+1).reduce((t,x)=>t+x[1].amount,0),m+" "+y]);
 const grp={};live.forEach(([h,p])=>{grp[h.assoc]=grp[h.assoc]||[0,0];grp[h.assoc][0]++;grp[h.assoc][1]+=p.amount});const byA=Object.entries(grp).sort((a,b)=>b[1][1]-a[1][1]);
 const sel=(v,list,lbl,set)=>`<select onchange="${set}=this.value;draw()"><option value="">${lbl}</option>${list.map(o=>`<option value="${esc(o[0])}" ${String(o[0])==String(v)?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
-return `<div class="rpt"><h2>Payments</h2><p class="hint">Who paid, how much, and the MTOP No. and OR No. from the cashier's receipt. Record one from the holder's page (open a holder, then <b>Payments › + Record payment</b>). Voided entries are kept but left out of totals.</p>
+return `<div class="rpt"><h2>Payments</h2><p class="hint">Who paid, how much, and the MTOP No. and OR No. from the official receipt, recorded by the encoder. Record one from the holder's page (open a holder, then <b>Payments › + Record payment</b>). Voided entries are kept but left out of totals.</p>
 <div class="tools noprint"><input placeholder="Search payer, holder, OR or MTOP no." value="${esc(flt.q)}" oninput="flt.q=this.value;redraw()" id="q">
 <select onchange="flt.y=this.value;draw()">${years.map(v=>`<option ${v==y?"selected":""}>${v}</option>`).join("")}</select>
 ${sel(flt.pm,MSHORT.map((m,i)=>[i+1,m]),"Whole year","flt.pm")}${sel(flt.assoc,[...A.TODA,...A.PODA].map(a=>[a,a]),"All associations","flt.assoc")}
