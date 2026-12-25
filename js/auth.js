@@ -5,6 +5,7 @@
    3. otherwise load records, then app.js takes over and replaces the skeleton */
 (function () {
   "use strict";
+  var VER = "?v=12";   // raise this when any file in js/ changes, so browsers do not mix old and new files
   var T0 = performance.now(), marks = [];
   function mark(n) { marks.push(n + " " + Math.round(performance.now() - T0) + "ms"); }
 
@@ -12,7 +13,9 @@
   window.sb = sb;
 
   window.logout = function () {
-    sb.auth.signOut().finally(function () {
+    // log the sign-out first (0012), but never keep the person waiting for it
+    Promise.race([sb.rpc("log_event", { p_action: "LOGOUT" }).then(null, function () {}), new Promise(function (ok) { setTimeout(ok, 2000); })])
+    .then(function () { return sb.auth.signOut(); }).finally(function () {
       try { localStorage.removeItem("mtpfms-role"); } catch (e) {}
       location.href = "login.html";
     });
@@ -151,7 +154,7 @@
   function loadScript(src) {
     return new Promise(function (ok, no) {
       var el = document.createElement("script");
-      el.src = src; el.onload = ok; el.onerror = function () { no(new Error("Could not load " + src)); };
+      el.src = src + VER; el.onload = ok; el.onerror = function () { no(new Error("Could not load " + src)); };
       document.body.appendChild(el);
     });
   }
@@ -174,7 +177,7 @@
   }
 
   ["js/db.js", "js/features.js", "js/pages.js", "js/app.js"].forEach(function (u) {   // start downloading while we check the login
-    var l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = u; document.head.appendChild(l);
+    var l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = u + VER; document.head.appendChild(l);
   });
 
   sb.auth.getSession().then(function (r) {

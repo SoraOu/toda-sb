@@ -199,7 +199,7 @@ td.num a{display:inline}
 /* activity log */
 .lgl{list-style:none;margin:0;padding:0}
 .lgl>li{padding:10px 2px;border-top:1px solid var(--border)}.lgl>li:first-child{border-top:0}
-.lgh{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--text-secondary)}.lgw{font-weight:600;color:var(--text-primary)}
+.lgh{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--text-secondary)}.lgw{font-weight:600;color:var(--text-primary)}.lgr{color:var(--text-secondary)}
 .lga{margin-top:2px;overflow-wrap:anywhere}.lga a{color:var(--primary);font-weight:600;cursor:pointer;margin-left:6px}
 .lgd{margin-top:6px}.lgd summary{cursor:pointer;color:var(--primary);font-size:13px;font-weight:600;min-height:28px}
 .lgdiff{width:auto;min-width:min(520px,100%);margin-top:6px;font-size:13px;border:1px solid var(--border)}

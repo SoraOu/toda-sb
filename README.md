@@ -67,3 +67,16 @@ Until it is run, everything else works; only Sidecar color, Busina and Ilaw cann
 - CSV import and export have three new optional columns at the end. Old import files still work.
 - Data Quality no longer lists a missing plate for PODA holders.
 - MPODA has no built-in route: set it on the **Associations** page, or its permits print "—".
+
+## Full activity log
+**Run `supabase/migrations/0012_full_activity_log.sql` in the Supabase SQL editor** (after 0001-0011).
+Until it is run, the app works as before, but sign-ins, printing, exports, viewed records and pre-registrations are not saved in the log.
+
+- Every account's activity is logged with the person's name, role, date and time: sign in/out, pre-registrations, holder changes,
+  chassis number changes (not the number itself), payments, violations, associations, user access, printing, exports, imports,
+  and records opened by cashier and viewer accounts.
+- Only Super Administrators can read the log. The database refuses everyone else, not only the menu.
+- Entries are written only by the database, under the signed-in account. No account can add a fake entry, or edit or delete one, through the app.
+- Not covered: failed sign-ins (see Supabase › Logs), closing the browser without pressing Logout, and changes made in the Supabase dashboard
+  (logged as "System"). "Printed" means the print window was opened.
+- `VER` in `js/auth.js` must be raised when a file in `js/` changes, so browsers do not mix old and new files.

@@ -99,6 +99,7 @@
   }
   function fmtLog(l) {
     var d = l.detail || {}, n = d.name || ("#" + l.row_id);
+    if (d.redacted) return ({ VIEW: "Viewed", PRINT: "Printed permit or page of", PREREG: "Pre-registration of", CHASSIS: "Changed the chassis number of" }[l.action] || "Changed") + " a holder that was later permanently deleted";
     if (d.text) return d.text;
     if (l.action === "INSERT") return "Added " + n;
     if (l.action === "ARCHIVE") return "Archived " + n;
@@ -339,6 +340,18 @@
     if (Date.now() - lastNote > 10000 && typeof toast === "function") { lastNote = Date.now(); toast("Records updated from another device"); }
   }
 
+  // new log entries: refresh the Activity Logs page only, and not while someone is reading "What changed"
+  var logT = null;
+  function quietDraw() {
+    clearTimeout(logT);
+    logT = setTimeout(function () {
+      if (view !== "Activity Logs") return;
+      var a = document.activeElement;
+      if (document.querySelector("main .lgd[open]") || (a && /^(INPUT|SELECT)$/.test(a.tagName) && a.closest("main"))) return quietDraw();
+      draw();
+    }, 1000);
+  }
+
   // returns true when the in-memory data changed
   function apply(t, p, fromQueue) {
     var n = p.new, o = p.old, h, v;
@@ -410,7 +423,8 @@
     }
     if (t === "activity_log" && p.eventType === "INSERT") {
       if (window.AUTH && window.AUTH.user && n.user_id === window.AUTH.user.id) return false;   // own actions are already listed
-      log.unshift(logRow(n)); return true;
+      if (log.some(function (l) { return l[3] && l[3].id === n.id; })) return false;
+      log.unshift(logRow(n)); quietDraw(); return false;   // people sign in and print all day: no pop-up message for that
     }
     return false;
   }
@@ -495,6 +509,11 @@
     var r = await sb.rpc("admin_set_user", { p_user: id, p_role: role, p_name: name || null, p_active: !!active });
     if (r.error) throw new Error(friendly(r.error));
   }
+  /* Activities that change no record (view, print, export...), migration 0012. Never blocks or interrupts the user. */
+  function event(action, holder, text) {
+    return sb.rpc("log_event", { p_action: action, p_holder: holder || null, p_text: text || null })
+      .then(function (r) { if (r.error) console.warn("activity not logged: " + r.error.message); }, function (e) { console.warn("activity not logged", e); });
+  }
   // older Activity Log entries, 500 at a time
   async function moreLog() {
     var have = log.filter(function (l) { return l[3]; }).length;
@@ -507,7 +526,7 @@
   var HIDE = { photo_path: 1, id: 1, created_at: 1, updated_at: 1 };
 
   window.DB = {
-    users: users, setUser: setUser, moreLog: moreLog,
+    users: users, setUser: setUser, moreLog: moreLog, event: event,
     logLabel: function (k) { return LBL[k] || { mtop_year: "MTOP year", full_name: "name", role: "role", access: "access" }[k] || k; },
     logValue: function (k, v) { return HIDE[k] ? "(changed)" : show(k, v); },
     addPayment: addPayment, voidPayment: voidPayment, addViolation: addViolation,

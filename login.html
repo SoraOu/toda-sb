@@ -39,7 +39,8 @@
     $("go").disabled=true;$("go").textContent="Signing in…";
     sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){
       if(r.error){$("err").textContent=r.error.code==="email_not_confirmed"?"Account not confirmed. Ask the administrator.":"Wrong email or password.";$("go").disabled=false;$("go").textContent="Sign in";return}
-      location.replace("dashboard.html");
+      // record the sign-in in the Activity Log (0012); go on after 2 seconds even if that fails
+      return Promise.race([sb.rpc("log_event",{p_action:"LOGIN"}).then(null,function(){}),new Promise(function(ok){setTimeout(ok,2000)})]).then(function(){location.replace("dashboard.html")});
     }).catch(function(){$("err").textContent=MSG.net;$("go").disabled=false;$("go").textContent="Sign in"});
   });
 })();

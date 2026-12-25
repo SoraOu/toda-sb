@@ -189,21 +189,23 @@ try{await DB.setUser(id,rl,name,on);USR.edit=null;toast("Saved "+(name||u.email)
 catch(e){b.disabled=false;m.textContent=" Not saved: "+e.message}}
 
 /* ===================== Activity Logs (filters + what changed) ===================== */
-const LOGA={holders:["Holder records",t=>t=="holders"],holder_payments:["Payments",t=>t=="holder_payments"],holder_violations:["Violations",t=>t=="holder_violations"],associations:["Associations",t=>t=="associations"],mtpfms_roles:["Users and access",t=>t=="mtpfms_roles"]};
+const LOGE=["VIEW","PRINT","EXPORT","IMPORT"];
+const LOGA={holders:["Holder records",(t,a)=>t=="holders"&&!LOGE.includes(a)],pre:["Pre-registrations",t=>t=="pre_registrations"],holder_payments:["Payments",t=>t=="holder_payments"],holder_violations:["Violations",t=>t=="holder_violations"],associations:["Associations",t=>t=="associations"],session:["Sign-ins and sign-outs",t=>t=="session"],print:["Printing",(t,a)=>a=="PRINT"],files:["Exports and imports",(t,a)=>a=="EXPORT"||a=="IMPORT"],view:["Viewed records",(t,a)=>a=="VIEW"],mtpfms_roles:["Users and access",t=>t=="mtpfms_roles"]};
 function logChanges(x){const d=x.detail||{};if(d.changed&&Object.keys(d.changed).length)return d.changed;if(x.action=="RENEW"&&d.from)return {expires_on:{from:d.from,to:d.to}};return null}
-function logWho(l){const x=l[3];if(!x)return ROLEN[l[1]]||l[1]||"";const u=x.user_id&&(USR.list||[]).find(v=>v.user_id==x.user_id);return u?userName(u):(ROLEN[x.role]||x.role||"System")}
+const logMe=()=>(window.AUTH&&AUTH.user&&AUTH.user.id)||"";
+function logWho(l){const x=l[3];if(!x)return (window.AUTH&&(AUTH.name||(AUTH.user&&AUTH.user.email)))||ROLEN[l[1]]||"";if(x.user_name)return x.user_name;const u=x.user_id&&(USR.list||[]).find(v=>v.user_id==x.user_id);return u?userName(u):(ROLEN[x.role]||x.role||"System")}
 function logItem(l){const x=l[3],ch=x&&logChanges(x),hid=x&&x.table_name=="holders"&&x.row_id&&data.some(r=>r.id==x.row_id)&&view!="Holder Profile"?x.row_id:null;
-return `<li><div class="lgh"><span class="lgt">${esc(l[0])}</span><span class="lgw">${esc(logWho(l))}</span></div><div class="lga">${esc(l[2])}${hid?` <a onclick="prof(${hid},'history')">Open holder</a>`:""}</div>
+return `<li><div class="lgh"><span class="lgt">${esc(l[0])}</span><span class="lgw">${esc(logWho(l))}</span>${ROLEN[l[1]]&&ROLEN[l[1]]!=logWho(l)?`<span class="lgr">${ROLEN[l[1]]}</span>`:""}</div><div class="lga">${esc(l[2])}${hid?` <a onclick="prof(${hid},'history')">Open holder</a>`:""}</div>
 ${ch?`<details class="lgd"><summary>What changed (${Object.keys(ch).length})</summary><table class="lgdiff"><tr><th>Field</th><th>Before</th><th>After</th></tr>${Object.entries(ch).map(([k,v])=>`<tr><td>${esc(DB.logLabel(k))}</td><td><del>${esc(DB.logValue(k,v&&v.from))}</del></td><td><ins>${esc(DB.logValue(k,v&&v.to))}</ins></td></tr>`).join("")}</table></details>`:""}</li>`}
 function logRows(){const q=lc(flt.q),a=flt.la,u=flt.lu,f=flt.lf,t=flt.lt;
 return log.filter(l=>{const x=l[3];if(q&&!lc(l[2]+" "+logWho(l)).includes(q))return false;
-if(a){if(a=="session"){if(x)return false}else if(!x||!LOGA[a]||!LOGA[a][1](x.table_name))return false}
-if(u&&(!x||x.user_id!=u))return false;if((f||t)&&x){const d=localDay(x.at);if(f&&d<f||t&&d>t)return false}else if((f||t)&&!x)return false;return true})}
+if(a){if(a=="now"){if(x)return false}else if(!x||!LOGA[a]||!LOGA[a][1](x.table_name,x.action))return false}
+if(u&&(x?x.user_id:logMe())!=u)return false;if((f||t)&&x){const d=localDay(x.at);if(f&&d<f||t&&d>t)return false}else if((f||t)&&!x)return false;return true})}
 function logs(){if(role!="super_admin")return `<h2>Activity Logs</h2><p>Available to the Super Administrator only.</p>`;
 if(!USR.list&&!USR.err&&!USR.busy)usersLoad();const rows=logRows(),cap=300,us=(USR.list||[]).filter(x=>x.role);
-return `<h2>Activity Logs</h2><p class="hint">Written by the database for every change. Open “What changed” to see the old and new values. ${log.filter(l=>l[3]).length} entries loaded (newest first).</p>
+return `<h2>Activity Logs</h2><p class="hint">Everything each account does: sign-ins, pre-registrations, changes, payments, printing, exports and viewed records. Only Super Administrators can open this page. Nobody can edit or remove entries in the app. Open “What changed” to see the old and new values. ${log.filter(l=>l[3]).length} entries loaded (newest first).</p>
 <div class="tools"><input id="q" placeholder="Search action or person" value="${esc(flt.q)}" oninput="flt.q=this.value;redraw()">
-<label>${vh("Type")}<select onchange="flt.la=this.value;draw()"><option value="">All types</option>${Object.entries(LOGA).map(([k,v])=>`<option value="${k}" ${k==flt.la?"selected":""}>${v[0]}</option>`).join("")}<option value="session" ${flt.la=="session"?"selected":""}>This session only</option></select></label>
+<label>${vh("Type")}<select onchange="flt.la=this.value;draw()"><option value="">All types</option>${Object.entries(LOGA).map(([k,v])=>`<option value="${k}" ${k==flt.la?"selected":""}>${v[0]}</option>`).join("")}<option value="now" ${flt.la=="now"?"selected":""}>Mine since this page loaded</option></select></label>
 <label>${vh("Person")}<select onchange="flt.lu=this.value;draw()"><option value="">Everyone</option>${us.map(x=>`<option value="${x.user_id}" ${x.user_id==flt.lu?"selected":""}>${esc(userName(x))}</option>`).join("")}</select></label>
 <label class="chk">From <input type="date" value="${esc(flt.lf)}" onchange="flt.lf=this.value;draw()"></label><label class="chk">To <input type="date" value="${esc(flt.lt)}" onchange="flt.lt=this.value;draw()"></label>
 ${flt.q||flt.la||flt.lu||flt.lf||flt.lt?`<button class="btn alt" onclick="flt.q='';flt.la='';flt.lu='';flt.lf='';flt.lt='';draw()">Clear filters</button>`:""}<button class="btn alt" onclick="logCsv()">Export CSV</button></div>

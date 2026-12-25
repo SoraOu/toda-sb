@@ -39,6 +39,15 @@ For the Pedicab Operator's Permit (branch `feature/pedicab-permit`, 2026-12-25).
 
 It only adds three optional columns, so it is safe while the live site is in use.
 
+## ⚠ PENDING: run migration 0012 in Supabase (after 0011)
+
+For the full activity log (branch `feature/activity-log`, 2026-12-25).
+
+1. Run 0010 and 0011 first (above), then paste and run all of `supabase/migrations/0012_full_activity_log.sql`.
+2. Tick when done: `[ ] 0012 applied`
+3. Give every person their own login with a full name (Users page). Shared logins make the log useless.
+4. Check: sign in as a cashier, pre-register someone, then open Activity Logs as Super Administrator.
+
 ## Rules (keep them)
 - **Cashier side = `admin` role**: Pre-Registration with the automatic MTOP No., and viewing holders. Nothing else.
 - **Encoder = `super_admin` role**: records payments, completes holder records, everything else.

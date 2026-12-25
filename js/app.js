@@ -258,7 +258,11 @@ function openCust(){const d=document.getElementById("cust");if(d.classList.conta
 function closeCust(){document.getElementById("cust").classList.remove("open");document.getElementById("cbk").classList.remove("open")}
 document.addEventListener("keydown",e=>{if(e.key=="Escape")closeCust()});
 /* logs(): moved to js/pages.js (Activity Logs with filters and change details) */
-function L(a){log.unshift([new Date().toLocaleString(),role,a]);if(!/^(Viewed|Printed|Exported) /.test(a))chg++;persist()}
+/* L(text, holder id): changes to records are logged by the database itself; viewing, printing, exporting and importing are sent to it here (0012). */
+let prAt=0;
+function L(a,hid){log.unshift([new Date().toLocaleString(),role,a]);const m=/^(Viewed|Printed|Exported|Imported) /.exec(a);if(m){const k={Viewed:"VIEW",Printed:"PRINT",Exported:"EXPORT",Imported:"IMPORT"}[m[1]];if(k=="PRINT")prAt=Date.now();if(window.DB&&DB.event)DB.event(k,hid,hid?a.slice(m[0].length).split(" for ")[0]:a)}if(!m||m[1]=="Imported")chg++;persist()}
+/* Print page buttons and Ctrl+P (anything that did not already log its own print) */
+window.addEventListener("beforeprint",()=>{if(Date.now()-prAt<5000)return;const r=view=="Holder Profile"&&data.find(x=>x.id==+flt.id);if(r)L("Printed "+(flt.tab=="permit"?"permit page":"profile page")+" for "+r.name,r.id);else L("Printed page: "+view)});
 function closeModal(){camStop();shot=null;editId=null;PA=null;imp=null;document.getElementById("modal").innerHTML=""}
 function pa(id,t){PA=t?{id,t}:null;prof(id)}
 const MON=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
@@ -283,12 +287,12 @@ window.addEventListener("resize",permitFit);
 function printPermit(id){const r=data.find(x=>x.id==(id||+flt.id));if(!r||r.cls=="Driver")return;const ad=isAdm();
 g$("modal").innerHTML=`<div class="modal"><div class="mb wide"><section class="permit-wrap"><div class="permit-sheet">${permitCard(r,ad)}<div class="permit-copy2">${permitCard(r,ad)}</div></div></section></div></div>`;
 if(window.fitPermits)window.fitPermits(g$("modal"));document.body.classList.add("pp");
-const d=()=>{document.body.classList.remove("pp");g$("modal").innerHTML="";window.removeEventListener("afterprint",d)};window.addEventListener("afterprint",d);L("Printed "+(isPed(r)?"pedicab ":"")+"permit for "+r.name);print()}
+const d=()=>{document.body.classList.remove("pp");g$("modal").innerHTML="";window.removeEventListener("afterprint",d)};window.addEventListener("afterprint",d);L("Printed "+(isPed(r)?"pedicab ":"")+"permit for "+r.name,r.id);print()}
 /* Profile: its own page (holder.html?id=), drawn by holderPage() in js/pages.js. Already on it: just redraw (keeps the tab). */
 let profBack=false;
 function prof(id,tab){const r=data.find(x=>x.id==id);if(!r)return toast("That record is not loaded any more. Refresh the page.");
 if(view=="Holder Profile"&&+flt.id==id){if(tab)flt.tab=tab;return draw()}
-if(!isAdm())L("Viewed "+r.name);profBack=view!="Holder Profile"||profBack;const keep=PA&&PA.id==id?PA:null;nav("Holder Profile",{id:String(id),tab:tab||""});if(keep){PA=keep;draw()}}
+if(!isAdm())L("Viewed "+r.name,r.id);profBack=view!="Holder Profile"||profBack;const keep=PA&&PA.id==id?PA:null;nav("Holder Profile",{id:String(id),tab:tab||""});if(keep){PA=keep;draw()}}
 function doRenew(id){const r=data.find(x=>x.id==id);if(!r||!isAdm())return;if(r.status=="Suspended"||r.status=="Cancelled")return toast("Set the status to Active first (Edit), then renew.");if(openV(r).length)return toast("Settle or void this holder's open violations first.");
 const to=g$("ry").value+"-12-31";if(to<=r.exp)return toast("The new expiry must be later than "+r.exp+".");r.hist=r.hist||[];r.hist.unshift({at:iso(0),from:r.exp,to,role});const from=r.exp;r.exp=to;r.status="Active";L("Renewed "+r.name+": expiry "+from+" → "+to);PA=null;draw();prof(id);toast("Renewed until "+to)}
 function doArchive(id){const r=data.find(x=>x.id==id);if(role!="super_admin"||!r)return;if(D().some(d=>d.asg==id))return toast("Archive or reassign this operator's drivers first.");r.arch=iso(0);L("Archived "+r.name);closeModal();draw();toast("Archived "+r.name)}
@@ -410,4 +414,4 @@ dlf("data-quality-"+t+"-"+iso(0)+".csv",[head.map(cq).join(",")].concat(body.map
 (function(){var _d=draw;draw=function(){_d();try{history.replaceState(null,"",location.pathname+qsOf(flt))}catch(e){}}})();
 document.getElementById("role").value=role;
 applyTheme();initSearch();
-if(!MENU[role].includes(view))location.replace(PAGES[MENU[role][0]]);else draw();
+if(!MENU[role].includes(view))location.replace(PAGES[MENU[role][0]]);else{draw();const r=view=="Holder Profile"&&!isAdm()&&data.find(x=>x.id==+flt.id);if(r)L("Viewed "+r.name,r.id)}
