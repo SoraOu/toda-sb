@@ -4,6 +4,7 @@
   "use strict";
   var sb = window.sb, BUCKET = "holder-photos", PAGE = 1000;
   var ASSOC = { byName: {}, byId: {} }, SNAP = new Map(), CH = new Map();
+  var PEDI = true;   // false until migration 0011 (sidecar_color, busina, ilaw) has been run
 
   /* ---------- helpers ---------- */
   async function all(table, cols, order, asc) {
@@ -47,6 +48,9 @@
     if (c === "P0001") return m;
     if (c === "42501" || /row-level security/i.test(m)) return "Your account is not allowed to make that change.";
     if (c === "23514") return "A required field is missing or invalid (" + m + ").";
+    // 0011 not run yet: pedicab columns are missing
+    if ((c === "PGRST204" || c === "42703") && /sidecar_color|busina|ilaw/i.test(m))
+      return "The database needs an update first. Ask the administrator to run supabase/migrations/0011_pedicab_fields.sql.";
     // 0010 not run yet: new columns or functions are missing
     if (c === "PGRST204" || c === "PGRST202" || /payer_name|mtop_no.*schema cache|admin_(list|set)_user/i.test(m))
       return "The database needs an update first. Ask the administrator to run supabase/migrations/0010_simple_payments_users.sql.";
@@ -57,7 +61,7 @@
   function rowOf(r) {
     var drv = r.cls === "Driver", a = ASSOC.byName[r.assoc];
     if (!a) throw new Error("Unknown association: " + r.assoc);
-    return {
+    var row = {
       classification: r.cls, operator_id: drv ? r.asg : null, name: r.name, address: r.addr,
       barangay: r.brgy, phone: r.phone || "", category: r.cat, association_id: a,
       mtop_no: drv ? null : (r.mtop || null), or_no: r.or || null, or_date: r.ordate || null, lto_or_issued: r.ltoor || null, mtop_year: drv ? null : (r.myear || null),
@@ -66,6 +70,11 @@
       vehicle_type: r.vtype || null, vehicle_model: r.model || null, color: r.color || null, permit_amount: drv ? null : ((r.amount === "" || r.amount == null) ? null : Number(r.amount)), engine_no: r.engine || null,
       is_public: !!r.pub, archived_on: r.arch || null
     };
+    // pedicab details: left out while 0011 is missing, so every other save keeps working
+    if (PEDI || r.sidecar || r.busina || r.ilaw) {
+      row.sidecar_color = r.sidecar || null; row.busina = r.busina || null; row.ilaw = r.ilaw || null;
+    }
+    return row;
   }
   function fromRow(h) {
     return {
@@ -73,7 +82,7 @@
       phone: h.phone || "", cat: h.category, assoc: ASSOC.byId[h.association_id], mtop: h.mtop_no || "",
       or: h.or_no || "", ordate: h.or_date || "", ltoor: h.lto_or_issued || "", myear: h.mtop_year || null, issued: h.issued_on || "", exp: h.expires_on || "",
       status: h.status || "", plate: h.plate_no || "", vtype: h.vehicle_type || "", model: h.vehicle_model || "",
-      color: h.color || "", amount: h.permit_amount == null ? "" : String(h.permit_amount), chassis: "", engine: h.engine_no || "", pub: !!h.is_public, photo: null, arch: h.archived_on || null,
+      color: h.color || "", sidecar: h.sidecar_color || "", busina: h.busina || "", ilaw: h.ilaw || "", amount: h.permit_amount == null ? "" : String(h.permit_amount), chassis: "", engine: h.engine_no || "", pub: !!h.is_public, photo: null, arch: h.archived_on || null,
       hist: [], sh: [], tr: [], _db: true, _pp: h.photo_path || null, _ph: null
     };
   }
@@ -81,7 +90,7 @@
   /* ---------- activity log text ---------- */
   var LBL = { expires_on: "expiry", issued_on: "issued", status: "status", name: "name", address: "address",
     barangay: "barangay", phone: "contact", association_id: "association", mtop_no: "MTOP", plate_no: "plate",
-    or_no: "OR no.", or_date: "OR date", lto_or_issued: "(LTO) OR issued", vehicle_type: "vehicle type", vehicle_model: "model", color: "color", engine_no: "engine no.", permit_amount: "amount",
+    or_no: "OR no.", or_date: "OR date", lto_or_issued: "(LTO) OR issued", vehicle_type: "vehicle type", vehicle_model: "model", color: "color", sidecar_color: "sidecar color", busina: "busina", ilaw: "ilaw", engine_no: "engine no.", permit_amount: "amount",
     is_public: "public", category: "type", operator_id: "operator", classification: "class", photo_path: "photo" };
   function show(k, v) {
     if (v === null || v === undefined || v === "") return "—";
@@ -117,8 +126,10 @@
       sb.from("activity_log").select("*").order("id", { ascending: false }).limit(500),   // super_admin only
       all("pre_registrations", "*", "id", false).catch(function () { return []; }),   // admin: own rows, super_admin: all (empty until 0007 is run)
       maybe("holder_payments", "*", "id", false),                          // admin+ only: viewers get []
-      maybe("holder_violations", "*", "id", false)                         // admin+ only: viewers get []
+      maybe("holder_violations", "*", "id", false),                        // admin+ only: viewers get []
+      sb.from("holders").select("sidecar_color,busina,ilaw").limit(1)      // error 42703 = 0011 not run yet
     ]);
+    PEDI = !(R[10].error && R[10].error.code === "42703");
     ASSOC.byName = {}; ASSOC.byId = {};
     R[0].forEach(function (a) { ASSOC.byName[a.name] = a.id; ASSOC.byId[a.id] = a.name; });
 
@@ -309,7 +320,7 @@
 
   /* ---------- live updates (Supabase Realtime) ---------- */
   var busy = false, pend = [], drawT = null, downFlag = false, lastNote = 0;
-  var FIELDS = ["cls","asg","name","addr","brgy","phone","cat","assoc","mtop","or","ordate","ltoor","myear","issued","exp","status","plate","vtype","model","color","engine","amount","pub","arch"];
+  var FIELDS = ["cls","asg","name","addr","brgy","phone","cat","assoc","mtop","or","ordate","ltoor","myear","issued","exp","status","plate","vtype","model","color","sidecar","busina","ilaw","engine","amount","pub","arch"];
 
   function find(id) { for (var i = 0; i < data.length; i++) if (data[i].id === id) return data[i]; return null; }
   function signPhoto(r) {
@@ -502,6 +513,7 @@
     addPayment: addPayment, voidPayment: voidPayment, addViolation: addViolation,
     settleViolation: settleViolation, voidViolation: voidViolation, saveAssoc: saveAssoc,
     get loadedAt() { return loadedAt; },
+    get pedicab() { return PEDI; },   // false: 0011 not run yet
     load: load,
     refresh: refresh,
     preAdd: async function (name) {

@@ -28,6 +28,17 @@ It is safe to run 0010 while `main` is still the live site: it only adds columns
 - Log in as a cashier account (Administrator): menu shows only Dashboard, Franchise Holders,
   Pre-Registration; no Payments anywhere.
 
+## ⚠ PENDING: run migration 0011 in Supabase (after 0010)
+
+For the Pedicab Operator's Permit (branch `feature/pedicab-permit`, 2026-12-25).
+
+1. Run 0010 first (above), then paste and run all of `supabase/migrations/0011_pedicab_fields.sql`.
+2. Tick when done: `[ ] 0011 applied`
+3. Refresh the app, open a PODA holder › Edit, fill in Sidecar color, Busina and Ilaw, then check the Permit tab.
+4. Set the MPODA route on the **Associations** page (there is no built-in one).
+
+It only adds three optional columns, so it is safe while the live site is in use.
+
 ## Rules (keep them)
 - **Cashier side = `admin` role**: Pre-Registration with the automatic MTOP No., and viewing holders. Nothing else.
 - **Encoder = `super_admin` role**: records payments, completes holder records, everything else.

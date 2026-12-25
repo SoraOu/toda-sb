@@ -56,3 +56,14 @@ Until it is run, recording a payment and the Users page show "The database needs
 - **Activity Logs**: filter by type, person and dates; "What changed" shows the old and new values. "Load older entries"
   reads 500 more at a time.
 - Code: `js/pages.js` (loaded between `js/features.js` and `js/app.js`).
+
+## Pedicab Operator's Permit (PODA)
+**Run `supabase/migrations/0011_pedicab_fields.sql` in the Supabase SQL editor** (after 0001-0010).
+Until it is run, everything else works; only Sidecar color, Busina and Ilaw cannot be filled in, and the permit shows "—" for them.
+
+- PODA holders now show and print the **Pedicab Operator's Permit** (design: `spec/pedicab-permit.png`). TODA holders keep the tricycle permit.
+- The permit prints Bike color (the existing Color field), Sidecar color, MTOP No., Busina and Ilaw.
+- The add/edit form shows these fields for PODA and hides Plate, Chassis and Engine No. Values already saved in the hidden fields are kept.
+- CSV import and export have three new optional columns at the end. Old import files still work.
+- Data Quality no longer lists a missing plate for PODA holders.
+- MPODA has no built-in route: set it on the **Associations** page, or its permits print "—".
