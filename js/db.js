@@ -47,6 +47,11 @@
     if (c === "23505") return "That MTOP No. is already in the database.";
     if (c === "P0001") return m;
     if (c === "42501" || /row-level security/i.test(m)) return "Your account is not allowed to make that change.";
+    // 0013 not run yet: the database does not accept "Pedicab"
+    if (c === "23514" && /holders_vehicle_type_check/.test(m))
+      return "The database does not accept this vehicle type yet. Ask the administrator to run supabase/migrations/0013_pedicab_vehicle_type.sql.";
+    if (/payment cannot be edited/i.test(m))   // 0014 not run yet
+      return "Editing a payment needs a database update first. Ask the administrator to run supabase/migrations/0014_edit_payments.sql.";
     if (c === "23514") return "A required field is missing or invalid (" + m + ").";
     // 0011 not run yet: pedicab columns are missing
     if ((c === "PGRST204" || c === "42703") && /sidecar_color|busina|ilaw/i.test(m))
@@ -460,7 +465,14 @@
     if (p.payer) ins.payer_name = p.payer;     // payer and MTOP No. need migration 0010
     if (p.mtop) ins.mtop_no = p.mtop;
     var row = await one(sb.from("holder_payments").insert(ins).select("*").single());
-    var o = payOf(row); h.pay = h.pay || []; h.pay.unshift(o); return o;
+    var o = payOf(row); h.pay = h.pay || [];
+    if (!h.pay.some(function (e) { return e._id === o._id; })) h.pay.unshift(o);   // the live update may have added it first
+    return o;
+  }
+  async function editPayment(p, v) {
+    var row = await one(sb.from("holder_payments").update({ paid_on: v.on, or_no: v.or, amount: v.amount,
+      payer_name: v.payer || null, mtop_no: v.mtop || null }).eq("id", p._id).select("*").single());
+    Object.assign(p, payOf(row));
   }
   async function voidPayment(h, p, why) {
     var day = new Date().toISOString().slice(0, 10);
@@ -529,7 +541,7 @@
     users: users, setUser: setUser, moreLog: moreLog, event: event,
     logLabel: function (k) { return LBL[k] || { mtop_year: "MTOP year", full_name: "name", role: "role", access: "access" }[k] || k; },
     logValue: function (k, v) { return HIDE[k] ? "(changed)" : show(k, v); },
-    addPayment: addPayment, voidPayment: voidPayment, addViolation: addViolation,
+    addPayment: addPayment, editPayment: editPayment, voidPayment: voidPayment, addViolation: addViolation,
     settleViolation: settleViolation, voidViolation: voidViolation, saveAssoc: saveAssoc,
     get loadedAt() { return loadedAt; },
     get pedicab() { return PEDI; },   // false: 0011 not run yet

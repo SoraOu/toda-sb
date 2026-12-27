@@ -18,7 +18,7 @@ Or push it to GitHub Pages as-is.
 - Logo moved to `assets/logo.jpg`; styles to `css/`; all logic to `js/app.js`.
 - Register, Edit, Import and the profile are still pop-ups (they become pages in the rebuild; see `spec/PAGE-MAP.md`).
 - Vehicle Registry and Associations have no page: they were not in any role's menu in the demo.
-"# toda-sb" 
+"# toda-sb"
 
 ## Payments, violations, associations
 **Run `supabase/migrations/0009_payments_violations_associations.sql` in the Supabase SQL editor first** (after 0001-0008).
@@ -43,6 +43,14 @@ Until it is run, recording a payment and the Users page show "The database needs
   pre-registration and gets the automatic MTOP No. MTPFMS records only who paid,
   the amount, the MTOP No. (copied from the holder) and the OR No. / date. The newest payment's OR No., date and amount
   go on the permit. Voiding a wrong entry is still possible (it stays on record, marked voided).
+- **Payments come from the franchise record**: when a holder is saved with an OR No., OR date issued and Amount, the payment is added
+  automatically (payer, MTOP No., amount, OR No., date). It is added once per OR No. Correcting the receipt on the holder
+  updates that same payment. Only a new OR No. dated in another year (a renewal) adds a new payment. Not added: a voided OR No.,
+  one already used by another holder, or an incomplete receipt. For holders saved earlier or imported by CSV, use **Add payments** on the
+  Payments page.
+- **Edit a payment** from the holder's Payments tab (**Edit**): payer, amount, MTOP No., OR No. and date. When it is the receipt on the
+  permit, the permit changes too. The Activity Log keeps the old and new values. A voided payment cannot be edited.
+  Needs `supabase/migrations/0014_edit_payments.sql`; until it is run, editing shows a message and the payment does not change.
 - **Global search** in the header (Ctrl+K or /): holders by name, MTOP, plate or OR No., payments by OR No. or payer,
   and page names. Arrow keys and Enter open the result.
 - **Menu groups**: Overview, Registry, Monitoring, Finance, Reports, Administration. Click a group name to fold it;
@@ -73,6 +81,7 @@ Until it is run, everything else works; only Sidecar color, Busina and Ilaw cann
 - PODA holders now show and print the **Pedicab Operator's Permit** (design: `spec/pedicab-permit.png`). TODA holders keep the tricycle permit.
 - The permit prints Bike color (the existing Color field), Sidecar color, MTOP No., Busina and Ilaw.
 - The add/edit form shows these fields for PODA and hides Plate, Chassis and Engine No. Values already saved in the hidden fields are kept.
+- Vehicle type has a **Pedicab** option. It needs `supabase/migrations/0013_pedicab_vehicle_type.sql`; until that is run, saving a holder as Pedicab shows a message and nothing is saved.
 - CSV import and export have three new optional columns at the end. Old import files still work.
 - Data Quality no longer lists a missing plate for PODA holders.
 - MPODA has no built-in route: set it on the **Associations** page, or its permits print "—".

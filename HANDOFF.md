@@ -10,6 +10,11 @@ Run in Supabase by the owner on 2026-12-25 (reported by the owner):
 - [x] `0011_pedicab_fields.sql`: sidecar color, busina, ilaw
 - [x] `0012_full_activity_log.sql`: full activity log, Super Administrators only
 
+### Pending: run migrations 0013 and 0014
+- [ ] `0013_pedicab_vehicle_type.sql`: lets the database accept "Pedicab" as a vehicle type. Paste it into Supabase › SQL Editor and run it.
+- [ ] `0014_edit_payments.sql`: lets the encoder edit a payment. Run it the same way.
+      Until then, saving a holder with vehicle type Pedicab fails with a message. Everything else works.
+
 ### Setup still to do in the app
 - [ ] Give each cashier (MTO) person their own login with a full name (Users page). Shared logins make the log useless.
 - [ ] Set the MPODA route on the **Associations** page (there is no built-in one).
@@ -21,6 +26,10 @@ Run in Supabase by the owner on 2026-12-25 (reported by the owner):
 - The cashier issues receipts in their own system. A payment in MTPFMS is only: who paid, amount,
   MTOP No. (copied from the holder), OR No. and date paid. The newest one feeds the permit.
 
+- A payment is added automatically from the franchise record (OR No., OR date issued, Amount) when the encoder saves a holder.
+  Correcting the receipt updates that payment; a new OR No. dated in another year adds a new one.
+  **+ Record payment** stays for anything else.
+
 ## What is on `experimental-branch`
 - `a0ada71` Holder profile page (`holder.html?id=`), global search (Ctrl+K), grouped menu,
   Report Builder with association summary, Users page, Activity Log filters and before/after details.
@@ -30,7 +39,7 @@ Run in Supabase by the owner on 2026-12-25 (reported by the owner):
 - Details: README sections "Holder pages, search, report builder, users", "Pedicab Operator's Permit" and "Full activity log".
 
 ## Open decisions / notes
-- **Void** on payments was kept so a typo can be corrected (payments cannot be edited). Remove it if not wanted.
+- **Void** on payments was kept so a wrong entry can be cancelled (payments can be edited since 0014, but not deleted). Remove it if not wanted.
 - Public QR permit check (from the mockups) was **not** built.
 - New logins are created in Supabase › Authentication › Users, then given a role on the Users page.
 - Mockups (private to the account owner): https://claude.ai/artifact/M4dQg1QVYCiPGdNASdMKJ7

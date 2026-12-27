@@ -60,7 +60,7 @@ return `<h3 class="sech">Trends (last 12 months)</h3><div class="grid3">${cols("
 
 /* ---------- profile: payments and violations sections (tabs on the holder page) ---------- */
 function paySec(r){if(!isAdm())return "";const dr=r.cls=="Driver",can=!r.arch,ps=r.pay||[];if(dr&&!ps.length)return "";const tot=sumP(ps.map(p=>[r,p]));
-return `<section><h3>Payments</h3>${can&&!dr?`<div class="tools noprint"><button class="btn" onclick="pa(${r.id},'pay')">+ Record payment</button></div>`:""}${ps.length?`<div class="tw"><table class="rt"><tr><th>Date paid</th><th>OR No.</th><th>Paid by</th><th>MTOP No.</th><th>Amount</th><th></th></tr>${ps.map(p=>`<tr class="${p.void?"voided":""}"><td data-label="Date paid">${esc(p.on)}</td><td data-label="OR No.">${esc(p.or)}</td><td data-label="Paid by">${esc(p.payer||r.name)}${p.purpose?` <small>· ${esc(p.purpose)}</small>`:""}</td><td data-label="MTOP No.">${esc(p.mtop||r.mtop)||"—"}</td><td data-label="Amount">${amountDisplay(p.amount)}</td><td data-label="">${p.void?`<small>Voided ${esc(p.void)}: ${esc(p.voidWhy)}</small>`:can?`<button class="btn alt sm noprint" onclick="pa(${r.id},'voidp:${p._id}')">Void</button>`:""}</td></tr>`).join("")}</table></div><p class="hint">Total paid (voided excluded): <b>${amountDisplay(tot)}</b>. Official receipts are issued by the cashier.</p>`:`<p class="hint">No payments recorded.</p>`}</section>`}
+return `<section><h3>Payments</h3>${can&&!dr?rcOpen(r)?`<div class="note noprint"><b>Receipt on the franchise record:</b> OR No. ${esc(r.or)} · ${esc(r.ordate)} · ${amountDisplay(r.amount)} · ${esc(rcPayer(r))}. It is not in the payments yet.<div class="tools" style="margin:10px 0 0"><button class="btn" id="rcgo" onclick="rcOne(${r.id})">Add this payment</button><button class="btn alt" onclick="pa(${r.id},'pay')">Record a different payment</button></div></div>`:`<div class="tools noprint"><button class="btn alt" onclick="pa(${r.id},'pay')">+ Record payment</button></div><p class="hint noprint">${rcMiss(r).length?`Missing on the franchise record: <b>${rcMiss(r).join(", ")}</b>. Fill it in with Edit and the payment is added automatically.`:"Correcting the OR No., OR date issued or Amount on the holder updates this payment. A new OR No. dated in another year is added as a new payment. For a second receipt in the same year, use + Record payment."}</p>`:""}${ps.length?`<div class="tw"><table class="rt"><tr><th>Date paid</th><th>OR No.</th><th>Paid by</th><th>MTOP No.</th><th>Amount</th><th></th></tr>${ps.map(p=>`<tr class="${p.void?"voided":""}"><td data-label="Date paid">${esc(p.on)}</td><td data-label="OR No.">${esc(p.or)}</td><td data-label="Paid by">${esc(p.payer||r.name)}${p.purpose?` <small>· ${esc(p.purpose)}</small>`:""}</td><td data-label="MTOP No.">${esc(p.mtop||r.mtop)||"—"}</td><td data-label="Amount">${amountDisplay(p.amount)}</td><td data-label="">${p.void?`<small>Voided ${esc(p.void)}: ${esc(p.voidWhy)}</small>`:can?`<button class="btn alt sm noprint" onclick="pa(${r.id},'editp:${p._id}')">Edit</button> <button class="btn alt sm noprint" onclick="pa(${r.id},'voidp:${p._id}')">Void</button>`:""}</td></tr>`).join("")}</table></div><p class="hint">Total paid (voided excluded): <b>${amountDisplay(tot)}</b>. Official receipts are issued by the cashier.</p>`:`<p class="hint">No payments recorded.</p>`}</section>`}
 function vioSec(r){if(!isAdm())return "";const dr=r.cls=="Driver",can=!r.arch,vs=r.vio||[],ov=openV(r).length;
 return `<section><h3>Violations${ov?` <small class="vtag">(${ov} open)</small>`:""}</h3>${can?`<div class="tools noprint"><button class="btn" onclick="pa(${r.id},'vio')">+ Record violation</button></div>`:""}${vs.length?`<div class="tw"><table class="rt"><tr><th>Date</th><th>Violation</th><th>Ticket No.</th><th>Fine</th><th>Status</th><th></th></tr>${vs.map(v=>`<tr class="${v.void?"voided":""}"><td data-label="Date">${esc(v.on)}</td><td data-label="Violation" style="white-space:normal">${esc(v.what)}${v.place?` <small>· ${esc(v.place)}</small>`:""}${v.note?` <small>· ${esc(v.note)}</small>`:""}</td><td data-label="Ticket No.">${esc(v.ticket)||"—"}</td><td data-label="Fine">${v.fine?amountDisplay(v.fine):"—"}</td><td data-label="Status">${vioState(v)}${v.settled&&!v.void?` <small>${esc(v.settled)}</small>`:""}${v.void?` <small>${esc(v.voidWhy)}</small>`:""}</td><td data-label="">${can&&!v.void?`${v.settled?"":`<button class="btn alt sm noprint" onclick="pa(${r.id},'settle:${v._id}')">Settle</button> `}<button class="btn alt sm noprint" onclick="pa(${r.id},'voidv:${v._id}')">Void</button>`:""}</td></tr>`).join("")}</table></div>`:`<p class="hint">No violations recorded.</p>`}${!dr?`<p class="hint">Open violations block renewal until they are settled or voided.</p>`:""}</section>`}
 function extraSec(r){return paySec(r)+vioSec(r)}
@@ -72,12 +72,17 @@ if(k=="vio")return vioPanel(r);
 const v=(r.vio||[]).find(x=>x._id==id),p=(r.pay||[]).find(x=>x._id==id);
 if(k=="settle"&&v&&!v.settled&&!v.void)return settlePanel(r,v);
 if(k=="voidv"&&v&&!v.void)return voidPanel(r,"v",v);
+if(k=="editp"&&p&&!p.void&&!r.arch)return editPanel(r,p);
 if(k=="voidp"&&p&&!p.void)return voidPanel(r,"p",p);
 return ""}
-function payPanel(r){const later=!r.ordate||iso(0)>=r.ordate;
-return `<div class="note act noprint"><b>Record a payment</b> <span class="hint" style="margin:0">Encoder: copy the payer, amount and OR No. from the official receipt.</span><div class="f" style="margin-top:6px"><label>Paid by*<input id="ppay" value="${esc(r.name)}" autocomplete="off"></label><label>Amount (₱)*<input id="pamt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>MTOP No.<input id="pmtop" value="${esc(r.mtop)}" readonly title="From the holder's record"></label><label>OR No.*<input id="por" autocomplete="off"></label><label>Date paid*<input type="date" id="pon" value="${iso(0)}"></label></div>
+function payPanel(r){const nw=!rcMiss(r).length&&!(r.pay||[]).some(p=>!p.void&&lc(p.or)==lc(r.or)),later=!r.ordate||iso(0)>=r.ordate;
+return `<div class="note act noprint"><b>Record a payment</b> <span class="hint" style="margin:0">Filled in from the franchise record. Check it against the official receipt.</span><div class="f" style="margin-top:6px"><label>Paid by*<input id="ppay" value="${esc(nw?rcPayer(r):r.name)}" autocomplete="off"></label><label>Amount (₱)*<input id="pamt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${esc(r.amount)}"></label><label>MTOP No.<input id="pmtop" value="${esc(r.mtop)}" readonly title="From the holder's record"></label><label>OR No.*<input id="por" autocomplete="off" value="${nw?esc(r.or):""}"></label><label>Date paid*<input type="date" id="pon" value="${nw?r.ordate:iso(0)}"></label></div>
 <p class="hint">${later?"The OR No., date and amount printed on the permit are replaced with this payment.":"This holder's permit already shows a newer receipt ("+esc(r.ordate)+"). A payment dated earlier is recorded without changing the permit."}</p>
 <button class="btn" id="pgo" onclick="doPay(${r.id})">Save payment</button><button class="btn alt" onclick="pa(${r.id},null)">Cancel</button></div>`}
+function editPanel(r,p){const f=p.purpose=="Violation fine",cur=!f&&lc(p.or)==lc(r.or);
+return `<div class="note act noprint"><b>Edit payment OR No. ${esc(p.or)}</b><div class="f" style="margin-top:6px"><label>Paid by*<input id="ppay" value="${esc(p.payer||r.name)}" autocomplete="off"></label><label>Amount (₱)*<input id="pamt" type="number" min="0" step="0.01" inputmode="decimal" value="${p.amount.toFixed(2)}" ${f?`readonly title="Set by the violation's fine"`:""}></label><label>MTOP No.<input id="pmtop" value="${esc(p.mtop||r.mtop)}" autocomplete="off"></label><label>OR No.*<input id="por" autocomplete="off" value="${esc(p.or)}"></label><label>Date paid*<input type="date" id="pon" value="${esc(p.on)}"></label></div>
+<p class="hint">${cur?"This is the receipt on the permit, so its OR No., date and amount change there too. ":""}The Activity Log keeps the old and new values.</p>
+<button class="btn" id="pgo" onclick="doEditPay(${r.id},${p._id})">Save changes</button><button class="btn alt" onclick="pa(${r.id},null)">Cancel</button></div>`}
 function vioPanel(r){return `<div class="note act noprint"><b>Record a violation</b><div class="f" style="margin-top:6px"><label>Date committed*<input type="date" id="von" value="${iso(0)}"></label><label>Violation*<input id="vwhat" list="vlist" placeholder="Choose or type"></label><label>Place<input id="vplace"></label><label>Ticket / citation No.<input id="vticket"></label><label>Fine (₱)<input id="vfine" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>Remarks<input id="vnote"></label></div>
 <datalist id="vlist">${VIO_TYPES.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
 <button class="btn" id="vgo" onclick="doVio(${r.id})">Save violation</button><button class="btn alt" onclick="pa(${r.id},null)">Cancel</button></div>`}
@@ -87,13 +92,63 @@ function voidPanel(r,k,x){const what=k=="p"?`payment OR ${esc(x.or)} (${amountDi
 return `<div class="note act noprint"><b>Void ${what}?</b> It stays on record, marked voided, and no longer counts in totals. This cannot be undone.<div class="f" style="margin-top:6px"><label>Reason*<input id="xwhy" placeholder="e.g. wrong holder, encoding error"></label></div>
 <button class="btn" id="xgo" onclick="doVoid(${r.id},'${k}',${x._id})">Confirm void</button><button class="btn alt" onclick="pa(${r.id},null)">Cancel</button></div>`}
 
+/* ---------- payments taken from the franchise record ----------
+   The holder's OR No., OR date issued and amount are the receipt. When all three are there and that OR No. is not in the
+   holder's payments yet, saving the holder adds the payment. Correcting the receipt on the holder updates that same payment.
+   Only a new OR No. dated in another year (a renewal) becomes a new payment, so last year's collection stays.
+   A voided payment is never added back by itself, and an OR No. already used by another holder is left for the encoder to check. */
+const rcMiss=r=>[["OR No.",(r.or||"").trim()],["OR date issued",r.ordate&&r.ordate<=iso(0)],["Amount",amtOK(String(r.amount||""))&&Number(r.amount)>0]].filter(x=>!x[1]).map(x=>x[0]);
+const rcSame=r=>(r.pay||[]).find(p=>lc(p.or)==lc(r.or));
+const rcOpen=r=>r.cls!="Driver"&&!r.arch&&!rcMiss(r).length&&!rcSame(r);
+const rcDup=r=>allPays().find(([h,p])=>h!==r&&!p.void&&lc(p.or)==lc(r.or));
+const rcBusy=new Set();let rcRun="";
+// the payer is whoever held the franchise on the receipt date, even if it was transferred later
+const rcPayer=r=>{const t=(r.tr||[]).filter(x=>x.date>r.ordate).pop();return t?t.fromName:r.name};
+async function rcAdd(r){if(rcBusy.has(r))return false;rcBusy.add(r);
+try{const payer=rcPayer(r),orn=r.or.trim();await DB.addPayment(r,{on:r.ordate,or:orn,amount:Number(r.amount),payer,mtop:r.mtop});
+L("Recorded payment for "+r.name+": "+amountDisplay(r.amount)+" (OR "+orn+(r.mtop?", MTOP "+r.mtop:"")+") from the franchise record");return true}finally{rcBusy.delete(r)}}
+const rcDraw=()=>{if(!document.querySelector("main [data-hold]"))draw()};   // keep an open form
+// the payment that belongs to the receipt the holder had before this save; null when this save is a new receipt
+const rcPrev=(r,b)=>{const p=b&&b.or&&(r.pay||[]).find(p=>!p.void&&p.purpose!="Violation fine"&&lc(p.or)==lc(b.or));
+return p&&!(r.or&&lc(r.or)!=lc(b.or)&&r.ordate&&r.ordate.slice(0,4)!=p.on.slice(0,4))?p:null};
+// copies to the payment only what was changed in this save
+async function rcFix(r,b,p){const ch=k=>String(r[k]||"").trim()!=String(b[k]||"").trim(),am=Number(r.amount)!=Number(b.amount);
+const v={on:ch("ordate")?r.ordate:p.on,or:ch("or")?r.or.trim():p.or,amount:am?Number(r.amount):p.amount,payer:ch("name")&&lc(p.payer||b.name)==lc(b.name)?r.name:p.payer,mtop:ch("mtop")&&p.mtop==b.mtop?r.mtop:p.mtop};
+if(["on","or","amount","payer","mtop"].every(k=>v[k]==p[k]))return;
+const ms=rcMiss(r);if(ms.length&&(ch("or")||ch("ordate")||am))return toast("Saved. Payment not changed. Missing or not valid: "+ms.join(", ")+".");
+const d=lc(v.or)!=lc(p.or)&&allPays().find(([h,x])=>x!==p&&!x.void&&lc(x.or)==lc(v.or));if(d)return toast("Saved. Payment not changed: OR "+v.or+" is already recorded for "+d[0].name+".");
+await DB.flush();if(g$("dberr")||p.void)return;
+try{await DB.editPayment(p,v);rcDraw();toast("Saved. Payment updated: "+amountDisplay(p.amount)+" (OR "+p.or+").")}catch(e){toast("Holder saved, but the payment was not changed: "+e.message)}}
+async function autoPay(r,b){if(!r||!isAdm()||!window.DB||r.cls=="Driver")return;
+const pv=rcPrev(r,b);if(pv)return rcFix(r,b,pv);
+if(!rcOpen(r))return;const d=rcDup(r);if(d)return toast("Saved. Payment not added: OR "+r.or+" is already recorded for "+d[0].name+".");
+await DB.flush();if(!r._db||g$("dberr")||!rcOpen(r))return;   // the holder itself was not saved: no payment
+try{if(await rcAdd(r)){rcDraw();toast("Saved. Payment of "+amountDisplay(r.amount)+" (OR "+r.or+") added.")}}catch(e){toast("Holder saved, but the payment was not: "+e.message)}}
+async function rcOne(id){const r=data.find(x=>x.id==id);if(!r||!isAdm()||!needSaved(r)||!rcOpen(r))return;
+const d=rcDup(r);if(d&&!confirm("OR "+r.or+" is already recorded for "+d[0].name+". Record it again?"))return;
+busyBtn("rcgo",true);try{if(await rcAdd(r)){draw();toast("Payment added")}}catch(e){busyBtn("rcgo",false);toast("Not saved: "+e.message)}}
+const rcTodo=()=>{const used=new Set(allPays().filter(x=>!x[1].void).map(x=>lc(x[1].or)));return FR().filter(r=>r._db&&rcOpen(r)&&!used.has(lc(r.or)))};
+async function rcAll(){if(!isAdm()||rcRun)return;const t=rcTodo();if(!t.length)return;
+if(!confirm("Add "+t.length+" payment"+(t.length>1?"s":"")+" totalling "+amountDisplay(t.reduce((a,r)=>a+Number(r.amount),0))+" from the franchise records? They can be edited or voided afterwards, but not deleted."))return;
+let n=0;try{for(const r of t){rcRun="Adding "+(n+1)+" of "+t.length+"…";const b=g$("rcall");if(b){b.disabled=true;b.textContent=rcRun}if(rcOpen(r)&&!rcDup(r)&&await rcAdd(r))n++}
+rcRun="";rcDraw();toast(n+" payment"+(n==1?"":"s")+" added")}catch(e){rcRun="";rcDraw();toast("Stopped after "+n+" of "+t.length+": "+e.message)}}
+
 /* ---------- profile actions ---------- */
-async function doPay(id){const r=data.find(x=>x.id==id);if(!r||!isAdm()||r.arch||!needSaved(r))return;
-const on=g$("pon").value,orn=g$("por").value.trim(),amt=g$("pamt").value.trim(),payer=g$("ppay").value.trim();
+// reads and checks the payment form (new or edit); null when something is wrong. self = the payment being edited
+function payForm(self){const on=g$("pon").value,orn=g$("por").value.trim(),amt=g$("pamt").value.trim(),payer=g$("ppay").value.trim();
 if(!payer)return toast("Enter who paid.");if(!amtOK(amt))return toast("Amount must be a number with up to 2 decimal places.");
 if(!orn)return toast("Enter the OR number from the official receipt.");if(!on)return toast("Enter the date paid.");if(on>iso(0))return toast("The date paid cannot be in the future.");
-const dup=allPays().find(([h,p])=>!p.void&&lc(p.or)==lc(orn));
-if(dup&&!confirm("OR "+orn+" is already recorded for "+dup[0].name+". Record it again?"))return;
+const dup=(!self||lc(self.or)!=lc(orn))&&allPays().find(([h,p])=>p!==self&&!p.void&&lc(p.or)==lc(orn));
+if(dup&&!confirm("OR "+orn+" is already recorded for "+dup[0].name+". "+(self?"Use it here too?":"Record it again?")))return;
+return {on,orn,amt,payer}}
+async function doEditPay(id,pid){const r=data.find(x=>x.id==id),p=r&&(r.pay||[]).find(x=>x._id==pid);if(!p||p.void||!isAdm()||r.arch||!needSaved(r))return;
+const v=payForm(p);if(!v)return;const cur=p.purpose!="Violation fine"&&lc(p.or)==lc(r.or),was=p.or;busyBtn("pgo",true);
+try{await DB.editPayment(p,{on:v.on,or:v.orn,amount:Number(v.amt),payer:v.payer,mtop:g$("pmtop").value.trim()});
+if(cur){r.or=v.orn;r.ordate=v.on;r.amount=Number(v.amt).toFixed(2)}   // the permit prints the holder's receipt
+L("Edited payment OR "+was+" for "+r.name+": "+amountDisplay(v.amt)+" (OR "+v.orn+", "+v.on+")");PA=null;draw();prof(id,"payments");toast("Payment updated")}
+catch(e){busyBtn("pgo",false);toast("Not saved: "+e.message)}}
+async function doPay(id){const r=data.find(x=>x.id==id);if(!r||!isAdm()||r.arch||!needSaved(r))return;
+const f=payForm();if(!f)return;const {on,orn,amt,payer}=f;
 busyBtn("pgo",true);
 try{await DB.addPayment(r,{on,or:orn,amount:Number(amt),payer,mtop:r.mtop});
 if(!r.ordate||on>=r.ordate){r.or=orn;r.ordate=on;r.amount=Number(amt).toFixed(2)}
@@ -131,16 +186,17 @@ const paid=new Set(all.filter(([h,p])=>!p.void&&+p.on.slice(0,4)==y).map(x=>x[0]
 const unpaid=FR().filter(r=>r.status!="Cancelled"&&r.exp&&+r.exp.slice(0,4)>=y&&(!r.issued||+r.issued.slice(0,4)<=y)&&(!flt.assoc||r.assoc==flt.assoc)&&!paid.has(r.id)).sort((a,b)=>a.assoc.localeCompare(b.assoc)||a.name.localeCompare(b.name));
 return {y,years,base,rows,unpaid}}
 function pays(){if(!isAdm())return `<h2>Payments</h2><p>Available to administrators only.</p>`;
-const {y,years,base,rows,unpaid}=payData(),live=rows.filter(x=>!x[1].void),cap=300;
+const todo=rcTodo().length,{y,years,base,rows,unpaid}=payData(),live=rows.filter(x=>!x[1].void),cap=300;
 const month=MSHORT.map((m,i)=>[m,base.filter(([h,p])=>!p.void&&+p.on.slice(5,7)==i+1).reduce((t,x)=>t+x[1].amount,0),m+" "+y]);
 const grp={};live.forEach(([h,p])=>{grp[h.assoc]=grp[h.assoc]||[0,0];grp[h.assoc][0]++;grp[h.assoc][1]+=p.amount});const byA=Object.entries(grp).sort((a,b)=>b[1][1]-a[1][1]);
 const sel=(v,list,lbl,set)=>`<select onchange="${set}=this.value;draw()"><option value="">${lbl}</option>${list.map(o=>`<option value="${esc(o[0])}" ${String(o[0])==String(v)?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
-return `<div class="rpt"><h2>Payments</h2><p class="hint">Who paid, how much, and the MTOP No. and OR No. from the official receipt, recorded by the encoder. Record one from the holder's page (open a holder, then <b>Payments › + Record payment</b>). Voided entries are kept but left out of totals.</p>
+return `<div class="rpt"><h2>Payments</h2><p class="hint">Who paid, how much, and the MTOP No. and OR No. from the official receipt, taken from each holder's franchise record. Saving a holder with an OR No., OR date issued and Amount adds the payment automatically. Voided entries are kept but left out of totals.</p>
 <div class="tools noprint"><input placeholder="Search payer, holder, OR or MTOP no." value="${esc(flt.q)}" oninput="flt.q=this.value;redraw()" id="q">
 <select onchange="flt.y=this.value;draw()">${years.map(v=>`<option ${v==y?"selected":""}>${v}</option>`).join("")}</select>
 ${sel(flt.pm,MSHORT.map((m,i)=>[i+1,m]),"Whole year","flt.pm")}${sel(flt.assoc,[...A.TODA,...A.PODA].map(a=>[a,a]),"All associations","flt.assoc")}
 <label class="chk"><input type="checkbox" ${flt.vv?"checked":""} onchange="flt.vv=this.checked;draw()"> Show voided</label>
 <button class="btn alt" onclick="payCsv('rows')">Export CSV</button><button class="btn alt" onclick="L('Printed payments report');print()">Print</button></div>
+${todo||rcRun?`<div class="note noprint"><b>${todo}</b> holder${todo==1?" has":"s have"} a complete receipt on the franchise record that is not in Payments yet (any year).<div class="tools" style="margin:10px 0 0"><button class="btn" id="rcall" onclick="rcAll()" ${rcRun?"disabled":""}>${rcRun||`Add ${todo} payment${todo==1?"":"s"}`}</button></div></div>`:""}
 <div class="rhead"><b>MUNICIPALITY OF MOGPOG</b><br>Payments Record · ${flt.pm?MSHORT[flt.pm-1]+" ":""}${y}${flt.assoc?" · "+esc(flt.assoc):""}</div>
 <div class="cards sts">${stat("wallet","Total paid",amountDisplay(sumP(live)))}${stat("file-text","Payments",live.length,"gold")}${stat("clock",`No payment recorded for ${y}`,unpaid.length)}</div>
 ${cols("Payments per month, "+y,month,amountDisplay)}
