@@ -52,8 +52,8 @@ const pill=s=>`<span class="pill ${s}">${s}</span>`;
 const isAdm=()=>role=="super_admin";
 // Keep in step with MENU in auth.js. "Holder Profile" is a page with no menu entry (opened from any list).
 const MENU={super_admin:["Dashboard","TODA Holders","PODA Holders","Franchise Holders","All Franchise","Pre-Registration","Associations","Expiration Monitoring","Renewal Season","Payments","Violations","Reports","Report Builder","Data Quality","Public Directory","Users","Activity Logs","Holder Profile"],
-admin:["Dashboard","Franchise Holders","Pre-Registration","Holder Profile"],
-viewer:["Dashboard","Franchise Holders","Expiration Monitoring","Holder Profile"]};
+admin:["Pre-Registration","Franchise Holders","Holder Profile"],
+viewer:["Franchise Holders","Expiration Monitoring","Holder Profile"]};
 function setRole(r){role=r;try{localStorage.setItem("mtpfms-role",r)}catch(e){}if(!MENU[r].includes(view))return go(MENU[r][0]);draw()}
 function fresh(p){return Object.assign({q:"",assoc:"",st:"",br:"",cl:"",exp:"",arch:false,sort:"",dir:1,pg:0,ps:25,all:false,y:"",sg:"",pm:"",pp:"",vs:"",vv:false,id:"",tab:"",lu:"",la:"",lf:"",lt:""},p||{})}
 /* In-app navigation without a page reload. The .html URLs still work for refresh, bookmarks and new tabs. */

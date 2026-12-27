@@ -5,7 +5,7 @@
    3. otherwise load records, then app.js takes over and replaces the skeleton */
 (function () {
   "use strict";
-  var VER = "?v=14";   // raise this when any file in js/ changes, so browsers do not mix old and new files
+  var VER = "?v=15";   // raise this when any file in js/ changes, so browsers do not mix old and new files
   var T0 = performance.now(), marks = [];
   function mark(n) { marks.push(n + " " + Math.round(performance.now() - T0) + "ms"); }
 
@@ -26,8 +26,8 @@
   var PAGES = { "Dashboard": "dashboard.html", "Franchise Holders": "holders.html", "TODA Holders": "toda.html", "PODA Holders": "poda.html", "All Franchise": "all-franchise.html", "Expiration Monitoring": "expiration.html", "Renewal Season": "renewal.html", "Reports": "reports.html", "Data Quality": "data-quality.html", "Public Directory": "directory.html", "Activity Logs": "activity.html", "Pre-Registration": "pre-registration.html", "Payments": "payments.html", "Violations": "violations.html", "Associations": "associations.html", "Report Builder": "report-builder.html", "Users": "users.html", "Holder Profile": "holder.html" };
   var MENU = {
     super_admin: ["Dashboard", "TODA Holders", "PODA Holders", "Franchise Holders", "All Franchise", "Pre-Registration", "Associations", "Expiration Monitoring", "Renewal Season", "Payments", "Violations", "Reports", "Report Builder", "Data Quality", "Public Directory", "Users", "Activity Logs", "Holder Profile"],
-    admin: ["Dashboard", "Franchise Holders", "Pre-Registration", "Holder Profile"],
-    viewer: ["Dashboard", "Franchise Holders", "Expiration Monitoring", "Holder Profile"]
+    admin: ["Pre-Registration", "Franchise Holders", "Holder Profile"],
+    viewer: ["Franchise Holders", "Expiration Monitoring", "Holder Profile"]
   };
 
 
