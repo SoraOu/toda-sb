@@ -329,6 +329,32 @@ body.permit-page {
   white-space: nowrap;
 }
 
+/* ---------- Pedicab Operator's Permit (PODA) ----------
+   Same card size as the tricycle permit, so two copies still fit a letter page. */
+.permit--pedicab .permit__title { left: 100px; right: 20px; font-size: 58px; top: 8px; text-align: center; letter-spacing: 0; }
+
+.permit__legal {
+  top: 97px; left: 0;
+  width: 937px;
+  text-align: center;
+  font-style: italic;
+  font-size: 16.4px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.permit__legal b { font-weight: 700; color: var(--maroon-text); }
+
+/* the holder page styles every <section> as a white panel; keep the permit's blocks plain */
+.permit.permit--pedicab section.permit__block { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
+.permit--pedicab .permit__block--unit { left: 62px; }
+.permit--pedicab .permit__block--unit .permit__list { grid-template-columns: 170px 1fr; column-gap: 12px; row-gap: 3px; margin-top: 16px; }
+.permit--pedicab .permit__block--unit .permit__list dt { text-align: right; }
+.permit--pedicab .permit__block--unit .permit__list dd { align-self: start; white-space: normal; overflow-wrap: anywhere; }
+.permit--pedicab .permit__block--unit .permit__heading { margin-left: 64px; }
+
+.permit--pedicab .permit__notice { top: 507px; padding-left: 0; font-size: 10.8px; line-height: 13.5px; }
+.permit--pedicab .permit__notice-alert { color: var(--maroon-text); }
+
 /* ---------- Small screens: scale the fixed card down ---------- */
 @media (max-width: 980px) {
   .sheet { zoom: 0.8; width: 100%; align-items: center; }
