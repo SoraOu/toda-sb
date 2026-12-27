@@ -1,61 +1,61 @@
 /* Agenda Tracker: 11 themes, Light + Dark, 25 tokens per mode. */
-:root { --status-approved:#23834A; --status-pending:#B7791F; --status-overdue:#C62828; --status-rejected:#C62828; --status-draft:#737B84; --status-in-progress:#326FA8; }
+:root { --status-approved:#3A7D58; --status-pending:#B07A1E; --status-overdue:#B5382F; --status-rejected:#B5382F; --status-draft:#7C7678; --status-in-progress:#4A6E94; --status-suspended:#7B5BA6; --status-soon:#DE7F70; }
 
-/* Maroon + Gold (classic MTPFMS look): default theme. */
+/* Maroon + Gold: default theme (deep maroon, burgundy, champagne, warm ivory, restrained gold). */
 [data-theme="maroon-gold"][data-mode="light"] {
-  --primary:#7A1414;
-  --primary-hover:#660F0F;
-  --primary-active:#520B0B;
-  --primary-light:#FBF3DC;
-  --secondary:#D4A017;
-  --accent:#520B0B;
-  --background:#F5F5F5;
+  --primary:#641C2B;
+  --primary-hover:#842D40;
+  --primary-active:#4F1521;
+  --primary-light:#F3E5C9;
+  --secondary:#D6A64F;
+  --accent:#842D40;
+  --background:#F8F0EB;
   --surface:#FFFFFF;
   --surface-elevated:#FFFFFF;
-  --text-primary:#333333;
-  --text-secondary:#5C5C5C;
-  --text-muted:#8A8A8A;
-  --border:#E6E6E6;
-  --border-strong:#BBBBBB;
+  --text-primary:#29232A;
+  --text-secondary:#6B6466;
+  --text-muted:#8A8585;
+  --border:#EAE2DE;
+  --border-strong:#CFC3BE;
   --input-background:#FFFFFF;
-  --input-border:#BBBBBB;
-  --focus-ring:#D4A017;
-  --sidebar-background:#5C0E0E;
-  --sidebar-text:#F3E3E3;
-  --sidebar-active-background:#6E1212;
+  --input-border:#CFC3BE;
+  --focus-ring:#D6A64F;
+  --sidebar-background:#641C2B;
+  --sidebar-text:#F7EDE4;
+  --sidebar-active-background:#842D40;
   --sidebar-active-text:#FFFFFF;
-  --button-primary-background:#7A1414;
+  --button-primary-background:#842D40;
   --button-primary-text:#FFFFFF;
-  --button-secondary-background:#D4A017;
-  --button-secondary-text:#222222;
+  --button-secondary-background:#F3E5C9;
+  --button-secondary-text:#29232A;
 }
 
 [data-theme="maroon-gold"][data-mode="dark"] {
-  --primary:#C04545;
-  --primary-hover:#CF5A5A;
-  --primary-active:#AD3A3A;
-  --primary-light:#3A2A1A;
-  --secondary:#D4A017;
-  --accent:#E0B040;
-  --background:#1A1212;
-  --surface:#251A1A;
-  --surface-elevated:#2E2020;
-  --text-primary:#F3EDED;
-  --text-secondary:#CDBFBF;
-  --text-muted:#9C8C8C;
-  --border:#3A2A2A;
-  --border-strong:#523C3C;
-  --input-background:#1E1515;
-  --input-border:#523C3C;
-  --focus-ring:#D4A017;
-  --sidebar-background:#2B0A0A;
-  --sidebar-text:#F3E3E3;
-  --sidebar-active-background:#5A1212;
+  --primary:#C9657A;
+  --primary-hover:#D67E91;
+  --primary-active:#B4546A;
+  --primary-light:#3B2B2A;
+  --secondary:#D6A64F;
+  --accent:#E3BD75;
+  --background:#191416;
+  --surface:#2C2327;
+  --surface-elevated:#352B2F;
+  --text-primary:#F5EFEA;
+  --text-secondary:#C9BEBC;
+  --text-muted:#968B8A;
+  --border:#382E31;
+  --border-strong:#524448;
+  --input-background:#1D1719;
+  --input-border:#524448;
+  --focus-ring:#D6A64F;
+  --sidebar-background:#35101A;
+  --sidebar-text:#F3E5DC;
+  --sidebar-active-background:#6E2536;
   --sidebar-active-text:#FFFFFF;
-  --button-primary-background:#C04545;
+  --button-primary-background:#8F3347;
   --button-primary-text:#FFFFFF;
-  --button-secondary-background:#D4A017;
-  --button-secondary-text:#222222;
+  --button-secondary-background:#3B2B2A;
+  --button-secondary-text:#F3E5C9;
 }
 
 [data-theme="maroon-cream-black"][data-mode="light"] {

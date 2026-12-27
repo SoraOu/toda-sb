@@ -60,6 +60,11 @@
     "search": '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
     "file-sliders": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 12h8"/><path d="M10 11v2"/><path d="M8 17h8"/><path d="M14 16v2"/>',
     "user-cog": '<circle cx="18" cy="15" r="3"/><circle cx="9" cy="7" r="4"/><path d="M10 15H6a4 4 0 0 0-4 4v2"/><path d="m21.7 16.4-.9-.3"/><path d="m15.2 13.9-.9-.3"/><path d="m16.6 18.7.3-.9"/><path d="m19.1 12.2.3-.9"/><path d="m19.6 18.7-.4-1"/><path d="m16.8 12.3-.4-1"/><path d="m14.3 16.6 1-.4"/><path d="m20.7 13.8 1-.4"/>',
+    "car": '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+    "file-text": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    "calendar": '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+    "trending-up": '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+    "arrow-right": '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
     "arrow-left": '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'
   };
   window.mtIcon = function (n) { return '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (IC[n] || "") + "</svg>"; };
@@ -71,6 +76,12 @@
     ["Reports", [["Reports", "bar-chart"], ["Report Builder", "file-sliders"], ["Data Quality", "shield-check"]]],
     ["Administration", [["Associations", "building"], ["Users", "user-cog"], ["Public Directory", "globe"], ["Activity Logs", "activity"]]]
   ];
+  // round icon badge in front of each page title (same icon as the menu)
+  window.mtPageIcon = function (name) {
+    var ic = "";
+    GROUPS.forEach(function (g) { g[1].forEach(function (m) { if (m[0] === name) ic = m[1]; }); });
+    return ic ? '<span class="pic noprint" aria-hidden="true">' + window.mtIcon(ic) + "</span>" : "";
+  };
   // groups the user folded away, remembered in this browser; the group of the open page always shows
   function closedGroups() { try { return JSON.parse(localStorage.getItem("mtpfms-navg") || "[]"); } catch (e) { return []; } }
   var LAST = null;
@@ -81,9 +92,10 @@
     var nav = document.getElementById("nav");
     if (nav && LAST) { nav.innerHTML = window.mtNav(LAST[0], LAST[1], LAST[2]); var b = nav.querySelector('[data-ng="' + name + '"]'); if (b) b.focus(); }
   };
+  var BRAND = '<div class="nb"><img src="assets/logo.png" alt=""><div><b>TODA / PODA</b><b>Franchise Management System</b><small>Mogpog, Marinduque</small></div></div>';
   /* items = the role's MENU; spa = true once app.js can navigate without reloading */
   window.mtNav = function (items, active, spa) {
-    var h = "", closed = closedGroups();
+    var h = BRAND, closed = closedGroups();
     LAST = [items, active, spa];
     GROUPS.forEach(function (g, gi) {
       var rows = g[1].filter(function (m) { return items.indexOf(m[0]) >= 0; });
@@ -95,23 +107,58 @@
         '<div class="ngi" id="' + id + '">';
       rows.forEach(function (m) {
         var on = m[0] === active;
-        h += '<a href="' + PAGES[m[0]] + '" title="' + m[0] + '"' + (on ? ' class="on" aria-current="page"' : "") + (spa ? " onclick=\"return spa(event,'" + m[0] + "')\"" : "") + ">" + window.mtIcon(m[1]) + "<span>" + m[0] + "</span></a>";
+        h += '<a href="' + PAGES[m[0]] + '" data-tip="' + m[0] + '" aria-label="' + m[0] + '"' + (on ? ' class="on" aria-current="page"' : "") + (spa ? " onclick=\"return spa(event,'" + m[0] + "')\"" : "") + ">" + window.mtIcon(m[1]) + "<span>" + m[0] + "</span></a>";
       });
       h += "</div></div>";
     });
     h += '<div class="ng" role="group" aria-label="System"><div class="nh">System</div>' +
-      '<a role="button" tabindex="0" title="Customization" onclick="window.openCust&&openCust()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();window.openCust&&openCust()}">' + window.mtIcon("palette") + "<span>Customization</span></a>" +
-      '<a role="button" tabindex="0" title="Logout" onclick="logout()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();logout()}">' + window.mtIcon("log-out") + "<span>Logout</span></a></div>";
+      '<a role="button" tabindex="0" data-tip="Customization" aria-label="Customization" onclick="window.openCust&&openCust()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();window.openCust&&openCust()}">' + window.mtIcon("palette") + "<span>Customization</span></a>" +
+      '<a role="button" tabindex="0" data-tip="Logout" aria-label="Logout" onclick="logout()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();logout()}">' + window.mtIcon("log-out") + "<span>Logout</span></a></div>";
     return h;
   };
+  // Medium widths (tablets, or a desktop zoomed in): start with the icon-only sidebar so the content keeps its room.
+  // The menu button still opens it there, but only a choice made on a full-width page is remembered.
+  var mid = window.matchMedia("(min-width:761px) and (max-width:1100px)");
+  function fitNav() {
+    var saved = false;
+    try { saved = localStorage.getItem("mtpfms-nav") === "1"; } catch (e) {}
+    document.body.classList.toggle("nav-collapsed", mid.matches || saved);
+    var t = document.getElementById("navtip"); if (t) t.remove();
+  }
+  mid.addEventListener("change", fitNav);
+  // no sliding sidebar while the window is resized or zoomed
+  var rszT;
+  window.addEventListener("resize", function () {
+    document.body.classList.add("rsz"); clearTimeout(rszT);
+    rszT = setTimeout(function () { document.body.classList.remove("rsz"); }, 200);
+  });
   window.toggleNav = function () {
     var nav = document.getElementById("nav");
     if (window.innerWidth > 760) {
       var c = document.body.classList.toggle("nav-collapsed");
-      try { localStorage.setItem("mtpfms-nav", c ? "1" : "0"); } catch (e) {}
+      if (!mid.matches) try { localStorage.setItem("mtpfms-nav", c ? "1" : "0"); } catch (e) {}
     } else if (nav) nav.classList.toggle("open");
   };
-  try { if (localStorage.getItem("mtpfms-nav") === "1") document.body.classList.add("nav-collapsed"); } catch (e) {}
+  // icon-only sidebar: show the page name beside the icon on hover or keyboard focus
+  function tip(e) {
+    var a = e.target.closest && e.target.closest("nav a[data-tip]"), t = document.getElementById("navtip");
+    if (!a || !document.body.classList.contains("nav-collapsed") || window.innerWidth <= 760) { if (t) t.remove(); return; }
+    if (!t) { t = document.createElement("div"); t.id = "navtip"; t.setAttribute("aria-hidden", "true"); document.body.appendChild(t); }
+    var r = a.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;   // ui.css enlarges very wide pages
+    t.textContent = a.dataset.tip; t.style.left = r.right / z + 14 + "px"; t.style.top = (r.top + r.height / 2) / z + "px";
+  }
+  document.addEventListener("mouseover", tip);
+  document.addEventListener("focusin", tip);
+  // close the phone menu and the account menu when clicking elsewhere or pressing Escape
+  function closeMenus(target) {
+    var nav = document.getElementById("nav"), acc = document.querySelector("details.hprof[open]");
+    if (nav && nav.classList.contains("open") && !(target && target.closest("#nav,#burger"))) nav.classList.remove("open");
+    if (acc && !(target && acc.contains(target))) acc.open = false;
+  }
+  // capture phase: menu clicks redraw the sidebar, which would detach the target first
+  document.addEventListener("click", function (e) { closeMenus(e.target); tip(e); }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenus(null); });
+  fitNav();
 
   function shell() {
     var nav = document.getElementById("nav"), main = document.getElementById("main");
@@ -128,7 +175,7 @@
 
     var cached = null;
     try { cached = localStorage.getItem("mtpfms-role"); } catch (e) {}
-    var items = MENU[cached], h = "";
+    var items = MENU[cached], h = BRAND;
     if (items) {
       h = window.mtNav(items, window.PAGE, false);
     } else {
@@ -137,13 +184,13 @@
     nav.innerHTML = h;
 
     var cards = "";
-    for (var c = 0; c < 4; c++) cards += '<div class="mt-sk" style="height:66px"></div>';
+    for (var c = 0; c < 4; c++) cards += '<div class="mt-sk" style="height:128px"></div>';
     var rows = "";
     for (var r = 0; r < 6; r++) rows += '<div class="mt-sk" style="height:30px;margin-bottom:8px"></div>';
     main.innerHTML =
       '<div class="mt-row" role="status" aria-live="polite"><div class="mt-spin"></div><b>Loading records…</b></div>' +
       '<div class="mt-sk" style="height:26px;width:220px;margin-bottom:16px"></div>' +
-      '<div class="cards">' + cards + "</div>" + rows;
+      '<div class="cards kpis main">' + cards + "</div>" + rows;
   }
   shell();
 

@@ -56,3 +56,12 @@ Until it is run, recording a payment and the Users page show "The database needs
 - **Activity Logs**: filter by type, person and dates; "What changed" shows the old and new values. "Load older entries"
   reads 500 more at a time.
 - Code: `js/pages.js` (loaded between `js/features.js` and `js/app.js`).
+
+## Design system
+- `css/themes.css` holds the colours. The default theme (`maroon-gold`) is deep maroon, burgundy, champagne, warm ivory and restrained gold.
+- `css/ui.css` holds the shared tokens (radius, shadows, glass, neumorphic surfaces) and the look of every component. Change the look there, not page by page.
+- `css/ui.css` is loaded with `media="screen"`, so printed permits, notices and reports are not affected by it.
+- The sidebar is drawn by `mtNav` in `js/auth.js` for every page. The other themes and dark mode in Customization still work.
+- Charts use `--series-a` (TODA) and `--series-b` (PODA). The gold is deeper than the accent gold so thin lines stay readable; keep the same colour for the same group in every chart.
+- Page titles get their round icon from `mtPageIcon` in `js/auth.js`, which reuses the menu icon.
+- Browser zoom: section 15 of `css/ui.css`. Wide pages (zoomed out, large monitors) get more columns and a gentle enlargement; 761-1100px starts with the icon-only sidebar; 760px and below uses the drawer.
