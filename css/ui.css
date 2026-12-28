@@ -418,3 +418,7 @@ body.rsz nav,body.rsz main,body.rsz>header{transition:none}
 
 /* These themes have a dark second colour, so its round icons stay white */
 [data-theme=maroon-cream-black] .kb.gold,[data-theme=dark-blue-white-black][data-mode=light] .kb.gold,[data-theme=neutral-black-white][data-mode=light] .kb.gold{color:#fff}
+
+/* ---------- offline bar (js/offline.js) ---------- */
+#offbar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 16px;text-align:center;font-size:14px;font-weight:600;background:#ffd666;color:#2b2100;border-top:1px solid #b98900}
+body.is-off{padding-bottom:44px}body.is-off #toast{bottom:64px}body.is-off nav{padding-bottom:62px}

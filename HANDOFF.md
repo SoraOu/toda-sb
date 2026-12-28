@@ -50,7 +50,9 @@ Everything else works without them, including automatic payments.
   Correcting the receipt updates that payment; a new OR No. dated in another year adds a new one.
   A second receipt in the same year must use **+ Record payment**: changing the OR No. on the holder replaces the first one.
   Not added: a receipt with a missing OR No., date or amount, a voided OR No., or one already used by another holder.
-- Raise `VER` in `js/auth.js` whenever a file in `js/` changes (now 16).
+- Raise `VER` in `js/auth.js` whenever a file in `js/` changes (now 17). This also renews the offline copy of the website.
+- **Offline viewing (stage 1)**: view only, no SQL. See README "Viewing records without internet". Next stages: offline pre-registration
+  (number assigned on reconnect), offline holder edits, offline payments.
 
 - **Offline MTOP**: admins always get the number automatically. Only the encoder records a number issued on paper
   (Pre-Registration › Record offline MTOP). A number waiting in Pre-Registration cannot be typed on another holder.

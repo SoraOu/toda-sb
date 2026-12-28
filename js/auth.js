@@ -2,10 +2,11 @@
    0. draw the sidebar and a skeleton right away (so the page is never blank)
    1. no session -> login.html
    2. session but no row in mtpfms_roles -> sign out, login.html?err=norole
-   3. otherwise load records, then app.js takes over and replaces the skeleton */
+   3. otherwise load records, then app.js takes over and replaces the skeleton
+   4. server cannot be reached -> show the copy saved on this computer, view only (js/offline.js, sw.js) */
 (function () {
   "use strict";
-  var VER = "?v=16";   // raise this when any file in js/ changes, so browsers do not mix old and new files
+  var VER = "?v=17";   // raise this when any file in js/ changes, so browsers do not mix old and new files
   var T0 = performance.now(), marks = [];
   function mark(n) { marks.push(n + " " + Math.round(performance.now() - T0) + "ms"); }
 
@@ -13,9 +14,12 @@
   window.sb = sb;
 
   window.logout = function () {
+    var offline = navigator.onLine === false || (window.OFFLINE && OFFLINE.off());
+    if (offline && !window.confirm("You are offline. If you log out now, you cannot sign in or view records until the internet is back. Log out?")) return;
     // log the sign-out first (0012), but never keep the person waiting for it
-    Promise.race([sb.rpc("log_event", { p_action: "LOGOUT" }).then(null, function () {}), new Promise(function (ok) { setTimeout(ok, 2000); })])
-    .then(function () { return sb.auth.signOut(); }).finally(function () {
+    (offline ? Promise.resolve() : Promise.race([sb.rpc("log_event", { p_action: "LOGOUT" }).then(null, function () {}), wait(2000)])
+      .then(function () { return Promise.race([sb.auth.signOut(), wait(5000)]); }))
+    .catch(function () {}).then(forget).finally(function () {
       try { localStorage.removeItem("mtpfms-role"); } catch (e) {}
       location.href = "login.html";
     });
@@ -198,6 +202,9 @@
   shell();
 
   /* ---------- helpers ---------- */
+  // give up when the server does not answer in time
+  function inTime(p, ms) { return Promise.race([p, wait(ms).then(function () { throw new Error("The server did not answer."); })]); }
+  function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
   function loadScript(src) {
     return new Promise(function (ok, no) {
       var el = document.createElement("script");
@@ -223,31 +230,63 @@
     location.replace("login.html" + (err ? "?err=" + err : ""));
   }
 
-  ["js/db.js", "js/features.js", "js/pages.js", "js/app.js"].forEach(function (u) {   // start downloading while we check the login
+  ["js/offline.js", "js/db.js", "js/features.js", "js/pages.js", "js/app.js"].forEach(function (u) {   // start downloading while we check the login
     var l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = u + VER; document.head.appendChild(l);
   });
 
-  sb.auth.getSession().then(function (r) {
+  var offQ = loadScript("js/offline.js");
+  offQ.catch(function () {});
+  // remove the login and the saved records from this computer
+  function forget() { return offQ.then(function () { return OFFLINE.forget(); }).catch(function () {}); }
+  // the server did not answer (as opposed to: it answered with an error)
+  function unreachable(e) { return !!e && !e.code && (e.name === "AuthRetryableFetchError" || !(e instanceof TypeError) || /fetch|network/i.test(e.message)); }
+
+  function startApp() {
+    return loadScript("js/features.js")
+      .then(function () { return loadScript("js/pages.js"); })
+      .then(function () { return loadScript("js/app.js"); })
+      .then(function () { OFFLINE.start(); });
+  }
+  // show the copy saved on this computer; without one, say why the page cannot open
+  function openCopy(err) {
+    console.warn("[MTPFMS] server not reached, using the saved copy", err || "");
+    return offQ.then(function () { return OFFLINE.read(); }).then(function (c) {
+      if (!c) return fail(new Error("There is no internet connection, and no records are saved on this computer yet. Connect to the internet and open this page once while signed in."));
+      return (window.DB ? Promise.resolve() : loadScript("js/db.js")).then(function () {
+        OFFLINE.use(c); window.DB.restore(c); window.AUTH = c.auth;
+        return startApp();
+      }).then(function () { mark("saved copy drawn"); console.info("[MTPFMS load] " + marks.join(" | ")); });
+    }).catch(fail);
+  }
+
+  if (navigator.onLine === false) { openCopy(); return; }
+
+  inTime(sb.auth.getSession(), 8000).then(function (r) {
     mark("login checked");
     var session = r.data && r.data.session;
-    if (!session) return bounce();
+    if (!session && r.error && unreachable(r.error)) return openCopy(r.error);
+    if (!session) return forget().then(function () { bounce(); });
     // role check and record loading run at the same time
     var rolesQ = sb.from("mtpfms_roles").select("*").eq("user_id", session.user.id).maybeSingle();   // * : disabled_at exists only after 0010
     var dataQ = loadScript("js/db.js").then(function () { return window.DB.load(); }).then(function () { mark("records loaded"); });
     dataQ.catch(function () {});                       // handled below, once the role is known
-    return rolesQ.then(function (q) {
+    return inTime(rolesQ, 15000).then(function (q) {
       mark("role checked");
-      if (q.error) return fail(q.error);
-      if (!q.data) return sb.auth.signOut().finally(function () { bounce("norole"); });
-      if (q.data.disabled_at) return sb.auth.signOut().finally(function () { bounce("off"); });
+      if (q.error) return unreachable(q.error) ? openCopy(q.error) : fail(q.error);
+      if (!q.data) return sb.auth.signOut().then(forget, forget).finally(function () { bounce("norole"); });
+      if (q.data.disabled_at) return sb.auth.signOut().then(forget, forget).finally(function () { bounce("off"); });
       window.AUTH = { user: session.user, role: q.data.role, name: q.data.full_name };
       try { localStorage.setItem("mtpfms-role", q.data.role); } catch (e) {}
-      return dataQ.then(function () { return loadScript("js/features.js"); })
-        .then(function () { return loadScript("js/pages.js"); })
-        .then(function () { return loadScript("js/app.js"); })
-        .then(function () { if (window.DB && window.DB.live) window.DB.live(); })
-        .then(function () { mark("page drawn"); console.info("[MTPFMS load] " + marks.join(" | ")); })
-        .catch(fail);
+      return Promise.all([dataQ, offQ]).then(function () {
+        return startApp()
+          .then(function () { if (window.DB && window.DB.live) window.DB.live(); })
+          .then(function () {
+            mark("page drawn"); console.info("[MTPFMS load] " + marks.join(" | "));
+            // keep a copy of the website for offline use (needs https or localhost)
+            if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js" + VER).catch(function (e) { console.warn("offline copy of the website not saved", e); });
+          })
+          .catch(fail);
+      }, function (e) { return unreachable(e) ? openCopy(e) : fail(e); });
     });
-  }).catch(function () { bounce("net"); });
+  }).catch(openCopy);
 })();

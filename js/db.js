@@ -20,7 +20,8 @@
   }
   // tables added in 0009: if that migration has not been run yet, load without them
   async function maybe(table, cols, order, asc) {
-    try { return await all(table, cols, order, asc); } catch (e) { console.warn("skipped " + table + ": " + (e.message || e)); return []; }
+    try { return await all(table, cols, order, asc); } catch (e) { if (!e.code) throw e;   // no answer from the server: not the same as a missing table
+      console.warn("skipped " + table + ": " + (e.message || e)); return []; }
   }
   function payOf(e) {
     return { _id: e.id, on: e.paid_on, or: e.or_no, purpose: e.purpose || "", amount: Number(e.amount), year: e.for_year || "",
@@ -132,11 +133,13 @@
       all("holder_status_history", "*", "id", false),
       all("holder_transfers", "*", "id", false),
       sb.from("activity_log").select("*").order("id", { ascending: false }).limit(500),   // super_admin only
-      all("pre_registrations", "*", "id", false).catch(function () { return []; }),   // admin: own rows, super_admin: all (empty until 0007 is run)
+      maybe("pre_registrations", "*", "id", false),   // admin: own rows, super_admin: all (empty until 0007 is run)
       maybe("holder_payments", "*", "id", false),                          // admin+ only: viewers get []
       maybe("holder_violations", "*", "id", false),                        // admin+ only: viewers get []
       sb.from("holders").select("sidecar_color,busina,ilaw").limit(1)      // error 42703 = 0011 not run yet
     ]);
+    // too late: the saved copy is already on screen, do not mix live records into it
+    if (window.OFFLINE && OFFLINE.showingCopy) throw new Error("The server did not answer in time.");
     PEDI = !(R[10].error && R[10].error.code === "42703");
     ASSOC.byName = {}; ASSOC.byId = {};
     R[0].forEach(function (a) { ASSOC.byName[a.name] = a.id; ASSOC.byId[a.id] = a.name; });
@@ -168,6 +171,25 @@
     data.forEach(function (r) { SNAP.set(r.id, JSON.stringify(rowOf(r))); });
     window.PRE = R[7] || [];
     window.DB_SEED = { data: data, log: log, assocs: R[0].map(assocOf) };
+  }
+
+  /* ---------- offline copy (js/offline.js) ---------- */
+  // what is on screen now, without photos; null while something is still unsaved
+  function copy() {
+    if (busy || document.getElementById("dberr")) return null;
+    if (!data.every(function (r) { return r._db && SNAP.get(r.id) === JSON.stringify(rowOf(r)); })) return null;
+    return {
+      data: data.map(function (r) { return Object.assign({}, r, { photo: null, _ph: null }); }), assocs: Object.values(ASD),
+      log: log.filter(function (l) { return l[3]; }).slice(0, 500), pre: window.PRE || [], pedi: PEDI
+    };
+  }
+  function restore(c) {
+    PEDI = c.pedi; ASSOC.byName = {}; ASSOC.byId = {};
+    c.assocs.forEach(function (a) { ASSOC.byName[a.name] = a.id; ASSOC.byId[a.id] = a.name; });
+    SNAP.clear(); CH.clear();
+    c.data.forEach(function (r) { SNAP.set(r.id, JSON.stringify(rowOf(r))); if (r.chassis) CH.set(r.id, r.chassis); });
+    window.PRE = c.pre; loadedAt = c.at;
+    window.DB_SEED = { data: c.data, log: c.log, assocs: c.assocs };
   }
 
   /* ---------- save (diff and write) ---------- */
@@ -310,6 +332,7 @@
 
   /* Re-read everything from the database (other devices may have changed it). */
   async function refresh(quiet) {
+    if (window.OFFLINE && OFFLINE.showingCopy) return;   // offline.js reloads the page when the server is back
     var bad = document.getElementById("dberr");
     if (bad) {
       if (quiet) return;
@@ -559,7 +582,7 @@
     settleViolation: settleViolation, voidViolation: voidViolation, saveAssoc: saveAssoc,
     get loadedAt() { return loadedAt; },
     get pedicab() { return PEDI; },   // false: 0011 not run yet
-    load: load,
+    load: load, copy: copy, restore: restore,
     refresh: refresh,
     preAdd: async function (name) {
       var r = await sb.rpc("create_pre_registration", { p_name: name });
@@ -594,6 +617,7 @@
     live: live,
     _apply: apply,
     flush: function () {
+      if (window.OFFLINE && OFFLINE.showingCopy) return queue;   // view only: never write the saved copy back
       queue = queue.then(function () { busy = true; return run(); }).then(function () { banner(null); }, function (e) {
         console.error("DB save failed", e);
         banner(friendly(e));

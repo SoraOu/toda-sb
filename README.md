@@ -114,3 +114,19 @@ Until it is run, recording an offline number shows a message and nothing is save
 - A number that is taken, discarded, or waiting for someone else in Pre-Registration is refused.
 - Tip: give paper numbers from a high range (for example 901 and up), so they cannot clash with automatic numbers
   issued before the paper ones are encoded.
+
+## Viewing records without internet (stage 1)
+No SQL needed. Works on https (GitHub Pages) or `localhost`, not when a file is opened directly.
+
+- Each person must open the system once while online and signed in on that computer. After that it also opens without internet
+  and shows the last records loaded there, with a yellow "Offline" bar and the date they were saved.
+- **View only.** Adding, editing, payments, pre-registration and every other save are turned off while offline. If the connection drops while a
+  form is open, the form stays open and can be saved when the internet is back.
+- When the server answers again, the page reloads by itself with live records (not while a form is open).
+- Not available offline: signing in, photos, the Users list and older log entries. Viewing, printing and exporting while offline are **not** in
+  the Activity Log.
+- Privacy: the saved copy holds names, addresses and phone numbers, unencrypted, in that browser. It holds only what that person's role may see, and is
+  removed on logout. Use it on office computers only, and log out on shared ones. Access that was turned off takes effect on that computer
+  the next time it is online.
+- Code: `sw.js` keeps the website files, `js/offline.js` keeps the records and blocks saving. A new function that saves something must be added to
+  `ACTIONS` or `WRITES` in `js/offline.js`. A new page or file must be added to `FILES` in `sw.js`.
