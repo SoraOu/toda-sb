@@ -34,6 +34,9 @@ Run in Supabase by the owner on 2026-12-25 (reported by the owner):
 - [ ] `0015_offline_mtop.sql`: lets the encoder record MTOP numbers issued on paper while offline, and makes automatic
       numbering skip used numbers instead of jumping ahead. Until then, recording an offline number fails with a message.
 
+- [ ] `0016_offline_pre_registration.sql` (after 0015): lets pre-registrations entered while offline be uploaded.
+      Until then they wait on the computer with a message; online pre-registration works as before.
+
 Everything else works without them, including automatic payments.
 
 ### Setup still to do in the app
@@ -50,9 +53,9 @@ Everything else works without them, including automatic payments.
   Correcting the receipt updates that payment; a new OR No. dated in another year adds a new one.
   A second receipt in the same year must use **+ Record payment**: changing the OR No. on the holder replaces the first one.
   Not added: a receipt with a missing OR No., date or amount, a voided OR No., or one already used by another holder.
-- Raise `VER` in `js/auth.js` whenever a file in `js/` changes (now 17). This also renews the offline copy of the website.
-- **Offline viewing (stage 1)**: view only, no SQL. See README "Viewing records without internet". Next stages: offline pre-registration
-  (number assigned on reconnect), offline holder edits, offline payments.
+- Raise `VER` in `js/auth.js` whenever a file in `js/` changes (now 18). This also renews the offline copy of the website.
+- **Offline use (stages 1 and 2)**: records are view only; admins can pre-register offline and the number is assigned on reconnect.
+  See README "Using the system without internet". Next stages: offline holder edits, offline payments.
 
 - **Offline MTOP**: admins always get the number automatically. Only the encoder records a number issued on paper
   (Pre-Registration › Record offline MTOP). A number waiting in Pre-Registration cannot be typed on another holder.

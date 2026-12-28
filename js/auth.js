@@ -6,7 +6,7 @@
    4. server cannot be reached -> show the copy saved on this computer, view only (js/offline.js, sw.js) */
 (function () {
   "use strict";
-  var VER = "?v=17";   // raise this when any file in js/ changes, so browsers do not mix old and new files
+  var VER = "?v=18";   // raise this when any file in js/ changes, so browsers do not mix old and new files
   var T0 = performance.now(), marks = [];
   function mark(n) { marks.push(n + " " + Math.round(performance.now() - T0) + "ms"); }
 
@@ -15,6 +15,8 @@
 
   window.logout = function () {
     var offline = navigator.onLine === false || (window.OFFLINE && OFFLINE.off());
+    var n = window.OFFLINE ? OFFLINE.waiting.length : 0;
+    if (n && !window.confirm(n + " pre-registration" + (n === 1 ? " is" : "s are") + " not uploaded yet. " + (n === 1 ? "It stays" : "They stay") + " on this computer and will be uploaded the next time you sign in here. Continue to log out?")) return;
     if (offline && !window.confirm("You are offline. If you log out now, you cannot sign in or view records until the internet is back. Log out?")) return;
     // log the sign-out first (0012), but never keep the person waiting for it
     (offline ? Promise.resolve() : Promise.race([sb.rpc("log_event", { p_action: "LOGOUT" }).then(null, function () {}), wait(2000)])
@@ -244,6 +246,7 @@
   function startApp() {
     return loadScript("js/features.js")
       .then(function () { return loadScript("js/pages.js"); })
+      .then(function () { return OFFLINE.loadQueue(); })
       .then(function () { return loadScript("js/app.js"); })
       .then(function () { OFFLINE.start(); });
   }

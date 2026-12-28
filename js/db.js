@@ -59,6 +59,8 @@
       return "The database needs an update first. Ask the administrator to run supabase/migrations/0011_pedicab_fields.sql.";
     if (/record_offline_mtop|list_holder_mtop/i.test(m))   // 0015 not run yet
       return "Recording manual MTOP numbers needs a database update first. Ask the administrator to run supabase/migrations/0015_offline_mtop.sql.";
+    if (/pre_register\b/i.test(m) && c === "PGRST202")   // 0016 not run yet
+      return "Sending offline pre-registrations needs a database update first. Ask the administrator to run supabase/migrations/0016_offline_pre_registration.sql.";
     // 0010 not run yet: new columns or functions are missing
     if (c === "PGRST204" || c === "PGRST202" || /payer_name|mtop_no.*schema cache|admin_(list|set)_user/i.test(m))
       return "The database needs an update first. Ask the administrator to run supabase/migrations/0010_simple_payments_users.sql.";
@@ -584,8 +586,24 @@
     get pedicab() { return PEDI; },   // false: 0011 not run yet
     load: load, copy: copy, restore: restore,
     refresh: refresh,
+    friendly: friendly,
+    // sends one entry; the same key never registers twice. No answer within 10 seconds counts as "no internet".
+    preSend: async function (name, key) {
+      var r = await Promise.race([sb.rpc("pre_register", { p_name: name, p_key: key }),
+        new Promise(function (ok) { setTimeout(function () { ok({ error: { message: "The server did not answer." } }); }, 10000); })]);
+      if (!r.error) { var P = window.PRE || (window.PRE = []); if (!P.some(function (x) { return x.id === r.data.id; })) P.unshift(r.data); }
+      return r;
+    },
+    // returns the new row, or {waiting: true} when it is kept on this computer until the internet is back
     preAdd: async function (name) {
-      var r = await sb.rpc("create_pre_registration", { p_name: name });
+      var key = window.crypto && crypto.randomUUID ? crypto.randomUUID() : null, r;
+      if (key && OFFLINE.off()) return OFFLINE.queue(name, key);
+      if (key) {
+        r = await this.preSend(name, key);
+        if (!r.error) return r.data;
+        if (!r.error.code) return OFFLINE.queue(name, key);
+      }
+      if (!key || r.error.code === "PGRST202") r = await sb.rpc("create_pre_registration", { p_name: name });   // 0016 not run yet
       if (r.error) throw new Error(friendly(r.error));
       var P = window.PRE || (window.PRE = []);
       if (!P.some(function (x) { return x.id === r.data.id; })) P.unshift(r.data);

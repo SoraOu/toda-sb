@@ -115,18 +115,24 @@ Until it is run, recording an offline number shows a message and nothing is save
 - Tip: give paper numbers from a high range (for example 901 and up), so they cannot clash with automatic numbers
   issued before the paper ones are encoded.
 
-## Viewing records without internet (stage 1)
-No SQL needed. Works on https (GitHub Pages) or `localhost`, not when a file is opened directly.
+## Using the system without internet (stages 1 and 2)
+Viewing needs no SQL. Works on https (GitHub Pages) or `localhost`, not when a file is opened directly.
 
 - Each person must open the system once while online and signed in on that computer. After that it also opens without internet
   and shows the last records loaded there, with a yellow "Offline" bar and the date they were saved.
-- **View only.** Adding, editing, payments, pre-registration and every other save are turned off while offline. If the connection drops while a
+- **Records are view only.** Adding or editing holders, payments and every other save except pre-registration are turned off while offline. If the connection drops while a
   form is open, the form stays open and can be saved when the internet is back.
+- **Pre-registration works offline** (Administrators; run `supabase/migrations/0016_offline_pre_registration.sql` first, after 0015). The name is
+  kept on that computer under "Waiting for the internet", marked "Number pending". When the internet is back and the system is open, it is uploaded
+  by itself and gets the next MTOP No. An entry is never registered twice, even if the connection drops while sending.
+  - The number belongs to the year in which the entry is **uploaded**, and the Activity Log shows the upload time.
+  - Waiting entries stay on the computer after logout and are uploaded the next time the same person signs in there. Clearing the browser's data deletes them.
+  - Until 0016 is run, online pre-registration works as before, and offline entries wait with a message.
 - When the server answers again, the page reloads by itself with live records (not while a form is open).
 - Not available offline: signing in, photos, the Users list and older log entries. Viewing, printing and exporting while offline are **not** in
   the Activity Log.
 - Privacy: the saved copy holds names, addresses and phone numbers, unencrypted, in that browser. It holds only what that person's role may see, and is
-  removed on logout. Use it on office computers only, and log out on shared ones. Access that was turned off takes effect on that computer
+  removed on logout (names still waiting to be uploaded stay). Use it on office computers only, and log out on shared ones. Access that was turned off takes effect on that computer
   the next time it is online.
 - Code: `sw.js` keeps the website files, `js/offline.js` keeps the records and blocks saving. A new function that saves something must be added to
   `ACTIONS` or `WRITES` in `js/offline.js`. A new page or file must be added to `FILES` in `sw.js`.
