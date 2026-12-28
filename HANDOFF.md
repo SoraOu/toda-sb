@@ -1,23 +1,14 @@
 # Hand-off
 
-_Last updated: 2026-12-27. Branch: `experimental-branch` (pushed to GitHub, code up to `3641f5c`). `main` is unchanged._
+_Last updated: 2026-12-28. Branch: `experimental-branch` (pushed to GitHub, code up to `5f97276`). `main` is unchanged._
 
 ## Do this next
-1. In Supabase › SQL Editor, run the whole of `supabase/migrations/0013_pedicab_vehicle_type.sql`.
-2. Then run the whole of `supabase/migrations/0014_edit_payments.sql`. It needs 0010 and 0012, which are already applied.
-3. Check on the live site as a Super Administrator, with one real record:
-   - Edit a PODA holder, set the vehicle type to Pedicab and save.
-   - Open a holder › **Payments › Edit**, correct a payment and save. The Activity Logs page should show the old and new values.
-4. Open the **Payments** page. If it shows **Add … payments**, those holders have a complete receipt but no payment yet.
-   Check the count and total before confirming: payments can be edited or voided afterwards, but not deleted.
-5. Tick the boxes below and update this file.
+See [HANDOFF-2026-12-28.md](HANDOFF-2026-12-28.md) for the latest changes and next steps. First: run `0016_offline_pre_registration.sql`.
 
-6. Run the whole of `supabase/migrations/0015_offline_mtop.sql` (needs 0012), then record one offline number as a Super
-   Administrator and check that an admin sees it on Pre-Registration, marked "Manual".
+On the **Payments** page, if it shows **Add … payments**, those holders have a complete receipt but no payment yet.
+Check the count and total before confirming: payments can be edited or voided afterwards, but not deleted.
 
-All three files are safe to run more than once and do not change existing holder records.
-
-## Database: migrations 0010-0012 are applied
+## Database: migrations 0010-0015 are applied
 
 Run in Supabase by the owner on 2026-12-25 (reported by the owner):
 
@@ -25,19 +16,17 @@ Run in Supabase by the owner on 2026-12-25 (reported by the owner):
 - [x] `0011_pedicab_fields.sql`: sidecar color, busina, ilaw
 - [x] `0012_full_activity_log.sql`: full activity log, Super Administrators only
 
-### Pending: 0013, 0014 and 0015 (not run yet)
-- [ ] `0013_pedicab_vehicle_type.sql`: lets the database accept "Pedicab" as a vehicle type.
-      Until then, saving a holder with that type fails with a message.
-- [ ] `0014_edit_payments.sql`: lets the encoder edit a payment, and logs every edit.
-      Until then, editing a payment fails with a message and the payment does not change. If the same correction was made on the
-      holder's form, the holder is saved but its payment is not, so correct the payment with **Edit** after running 0014.
-- [ ] `0015_offline_mtop.sql`: lets the encoder record MTOP numbers issued on paper while offline, and makes automatic
-      numbering skip used numbers instead of jumping ahead. Until then, recording an offline number fails with a message.
+Run by the owner (reported 2026-12-28):
 
+- [x] `0013_pedicab_vehicle_type.sql`: "Pedicab" as a vehicle type
+- [x] `0014_edit_payments.sql`: the encoder can edit a payment, and every edit is logged
+- [x] `0015_offline_mtop.sql`: record MTOP numbers issued on paper; automatic numbering skips used numbers
+
+### Pending: 0016 (not reported as run yet)
 - [ ] `0016_offline_pre_registration.sql` (after 0015): lets pre-registrations entered while offline be uploaded.
       Until then they wait on the computer with a message; online pre-registration works as before.
 
-Everything else works without them, including automatic payments.
+Everything else works without it.
 
 ### Setup still to do in the app
 - [ ] Give each cashier (MTO) person their own login with a full name (Users page). Shared logins make the log useless.
