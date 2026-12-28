@@ -1551,7 +1551,7 @@ window.supabase={createClient:()=>({auth:{getSession:()=>new Promise(()=>{}),sig
    3. otherwise load records, then app.js takes over and replaces the skeleton */
 (function () {
   "use strict";
-  var VER = "?v=15";   // raise this when any file in js/ changes, so browsers do not mix old and new files
+  var VER = "?v=16";   // raise this when any file in js/ changes, so browsers do not mix old and new files
   var T0 = performance.now(), marks = [];
   function mark(n) { marks.push(n + " " + Math.round(performance.now() - T0) + "ms"); }
 
@@ -1572,8 +1572,8 @@ window.supabase={createClient:()=>({auth:{getSession:()=>new Promise(()=>{}),sig
   var PAGES = { "Dashboard": "dashboard.html", "Franchise Holders": "holders.html", "TODA Holders": "toda.html", "PODA Holders": "poda.html", "All Franchise": "all-franchise.html", "Expiration Monitoring": "expiration.html", "Renewal Season": "renewal.html", "Reports": "reports.html", "Data Quality": "data-quality.html", "Public Directory": "directory.html", "Activity Logs": "activity.html", "Pre-Registration": "pre-registration.html", "Payments": "payments.html", "Violations": "violations.html", "Associations": "associations.html", "Report Builder": "report-builder.html", "Users": "users.html", "Holder Profile": "holder.html" };
   var MENU = {
     super_admin: ["Dashboard", "TODA Holders", "PODA Holders", "Franchise Holders", "All Franchise", "Pre-Registration", "Associations", "Expiration Monitoring", "Renewal Season", "Payments", "Violations", "Reports", "Report Builder", "Data Quality", "Public Directory", "Users", "Activity Logs", "Holder Profile"],
-    admin: ["Dashboard", "Franchise Holders", "Pre-Registration", "Holder Profile"],
-    viewer: ["Dashboard", "Franchise Holders", "Expiration Monitoring", "Holder Profile"]
+    admin: ["Pre-Registration", "Franchise Holders", "Holder Profile"],
+    viewer: ["Franchise Holders", "Expiration Monitoring", "Holder Profile"]
   };
 
 
@@ -1801,7 +1801,7 @@ window.supabase={createClient:()=>({auth:{getSession:()=>new Promise(()=>{}),sig
 <script>
 var role=location.hash=="#admin"?"admin":"super_admin",data=[],view="Pre-Registration";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),iso=()=>new Date().toLocaleDateString("en-CA"),FR=()=>[],eff=()=>"",days=()=>0,attnN=()=>0;
-const MENU={super_admin:["Dashboard","TODA Holders","PODA Holders","Franchise Holders","All Franchise","Pre-Registration","Associations","Expiration Monitoring","Renewal Season","Payments","Violations","Reports","Report Builder","Data Quality","Public Directory","Users","Activity Logs"],admin:["Dashboard","Franchise Holders","Pre-Registration","Holder Profile"]};
+const MENU={super_admin:["Dashboard","TODA Holders","PODA Holders","Franchise Holders","All Franchise","Pre-Registration","Associations","Expiration Monitoring","Renewal Season","Payments","Violations","Reports","Report Builder","Data Quality","Public Directory","Users","Activity Logs"],admin:["Pre-Registration","Franchise Holders","Holder Profile"]};
 const WHO={super_admin:"Sample Encoder",admin:"Sample Cashier"},Y=+iso().slice(0,4),ago=h=>new Date(Date.now()-h*36e5).toISOString();
 const ALL=[
 {id:1,name:"Sample Holder One",mtop_no:"121",status:"completed",source:"auto",created_at:ago(75)},
