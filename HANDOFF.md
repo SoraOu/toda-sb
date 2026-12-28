@@ -12,7 +12,10 @@ _Last updated: 2026-12-27. Branch: `experimental-branch` (pushed to GitHub, code
    Check the count and total before confirming: payments can be edited or voided afterwards, but not deleted.
 5. Tick the boxes below and update this file.
 
-Both files are safe to run more than once and do not change existing records.
+6. Run the whole of `supabase/migrations/0015_offline_mtop.sql` (needs 0012), then record one offline number as a Super
+   Administrator and check that an admin sees it on Pre-Registration, marked "Manual".
+
+All three files are safe to run more than once and do not change existing holder records.
 
 ## Database: migrations 0010-0012 are applied
 
@@ -22,12 +25,14 @@ Run in Supabase by the owner on 2026-12-25 (reported by the owner):
 - [x] `0011_pedicab_fields.sql`: sidecar color, busina, ilaw
 - [x] `0012_full_activity_log.sql`: full activity log, Super Administrators only
 
-### Pending: 0013 and 0014 (not run yet)
+### Pending: 0013, 0014 and 0015 (not run yet)
 - [ ] `0013_pedicab_vehicle_type.sql`: lets the database accept "Pedicab" as a vehicle type.
       Until then, saving a holder with that type fails with a message.
 - [ ] `0014_edit_payments.sql`: lets the encoder edit a payment, and logs every edit.
       Until then, editing a payment fails with a message and the payment does not change. If the same correction was made on the
       holder's form, the holder is saved but its payment is not, so correct the payment with **Edit** after running 0014.
+- [ ] `0015_offline_mtop.sql`: lets the encoder record MTOP numbers issued on paper while offline, and makes automatic
+      numbering skip used numbers instead of jumping ahead. Until then, recording an offline number fails with a message.
 
 Everything else works without them, including automatic payments.
 
@@ -45,7 +50,10 @@ Everything else works without them, including automatic payments.
   Correcting the receipt updates that payment; a new OR No. dated in another year adds a new one.
   A second receipt in the same year must use **+ Record payment**: changing the OR No. on the holder replaces the first one.
   Not added: a receipt with a missing OR No., date or amount, a voided OR No., or one already used by another holder.
-- Raise `VER` in `js/auth.js` whenever a file in `js/` changes (now 14).
+- Raise `VER` in `js/auth.js` whenever a file in `js/` changes (now 15).
+
+- **Offline MTOP**: admins always get the number automatically. Only the encoder records a number issued on paper
+  (Pre-Registration › Record offline MTOP). A number waiting in Pre-Registration cannot be typed on another holder.
 
 ## What is on `experimental-branch`
 - `a0ada71` Holder profile page (`holder.html?id=`), global search (Ctrl+K), grouped menu,

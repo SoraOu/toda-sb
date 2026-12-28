@@ -56,6 +56,8 @@
     // 0011 not run yet: pedicab columns are missing
     if ((c === "PGRST204" || c === "42703") && /sidecar_color|busina|ilaw/i.test(m))
       return "The database needs an update first. Ask the administrator to run supabase/migrations/0011_pedicab_fields.sql.";
+    if (/record_offline_mtop|list_holder_mtop/i.test(m))   // 0015 not run yet
+      return "Recording manual MTOP numbers needs a database update first. Ask the administrator to run supabase/migrations/0015_offline_mtop.sql.";
     // 0010 not run yet: new columns or functions are missing
     if (c === "PGRST204" || c === "PGRST202" || /payer_name|mtop_no.*schema cache|admin_(list|set)_user/i.test(m))
       return "The database needs an update first. Ask the administrator to run supabase/migrations/0010_simple_payments_users.sql.";
@@ -240,6 +242,18 @@
       }
     }
 
+    // 3b. an MTOP No. typed on the holder form is listed in Pre-Registration too (0015)
+    for (var m of live) if (m._pre) {
+      var lr = await sb.rpc("list_holder_mtop", { p_holder: m.id });
+      if (lr.error && !lr.error.code) throw lr.error;      // connection lost: "Try again" repeats it
+      m._pre = false;
+      if (lr.error) { if (typeof toast === "function") toast("Holder saved, but not listed in Pre-Registration: " + friendly(lr.error)); }
+      else if (lr.data && lr.data.id) {
+        var LP = window.PRE || (window.PRE = []), li = LP.findIndex(function (x) { return x.id === lr.data.id; });
+        if (li < 0) LP.unshift(lr.data); else Object.assign(LP[li], lr.data);
+      }
+    }
+
     // 4. photos
     for (var p of live) {
       var cur = p.photo || null;
@@ -365,7 +379,7 @@
       if (p.eventType === "DELETE") return false;
       if (k < 0) {
         P.unshift(n);
-        if (role === "super_admin" && p.eventType === "INSERT" && typeof toast === "function") { toast("New pre-registration: " + n.name + " (MTOP " + n.mtop_no + ")"); lastNote = Date.now(); }
+        if (role === "super_admin" && p.eventType === "INSERT" && n.source !== "manual" && typeof toast === "function") { toast("New pre-registration: " + n.name + " (MTOP " + n.mtop_no + ")"); lastNote = Date.now(); }
       } else Object.assign(P[k], n);
       var bk = document.getElementById("bk"); if (bk && typeof hdrTools === "function") bk.innerHTML = hdrTools();
       return view === "Pre-Registration";                 // redraw only while that page is open
@@ -549,6 +563,13 @@
     refresh: refresh,
     preAdd: async function (name) {
       var r = await sb.rpc("create_pre_registration", { p_name: name });
+      if (r.error) throw new Error(friendly(r.error));
+      var P = window.PRE || (window.PRE = []);
+      if (!P.some(function (x) { return x.id === r.data.id; })) P.unshift(r.data);
+      return r.data;
+    },
+    preOffline: async function (name, mtop, date) {
+      var r = await sb.rpc("record_offline_mtop", { p_name: name, p_mtop: mtop, p_date: date });
       if (r.error) throw new Error(friendly(r.error));
       var P = window.PRE || (window.PRE = []);
       if (!P.some(function (x) { return x.id === r.data.id; })) P.unshift(r.data);

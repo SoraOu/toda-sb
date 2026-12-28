@@ -98,3 +98,19 @@ Until it is run, the app works as before, but sign-ins, printing, exports, viewe
 - Not covered: failed sign-ins (see Supabase › Logs), closing the browser without pressing Logout, and changes made in the Supabase dashboard
   (logged as "System"). "Printed" means the print window was opened.
 - `VER` in `js/auth.js` must be raised when a file in `js/` changes, so browsers do not mix old and new files.
+
+## MTOP numbers issued while offline
+**Run `supabase/migrations/0015_offline_mtop.sql` in the Supabase SQL editor** (after 0001-0014).
+Until it is run, recording an offline number shows a message and nothing is saved.
+
+- Admins still get the MTOP No. automatically. They cannot type one.
+- When the system or internet is down, the number is given out on paper. Later a Super Administrator opens
+  **Pre-Registration > Record offline MTOP** and enters the name, the 3-digit number and the date it was given out. Admins see it marked "Manual".
+- An MTOP No. typed directly on the holder form is listed there too, as "Manual" and Completed, when the holder is saved.
+  Correcting the number on the holder corrects the entry. CSV imports, holders saved before 0015, and numbers outside
+  1 to 999 are not listed.
+- **Complete registration** then works as usual.
+- Automatic numbering takes the next free number and skips used ones. One high number no longer makes it jump ahead.
+- A number that is taken, discarded, or waiting for someone else in Pre-Registration is refused.
+- Tip: give paper numbers from a high range (for example 901 and up), so they cannot clash with automatic numbers
+  issued before the paper ones are encoded.

@@ -5,7 +5,7 @@
    3. otherwise load records, then app.js takes over and replaces the skeleton */
 (function () {
   "use strict";
-  var VER = "?v=14";   // raise this when any file in js/ changes, so browsers do not mix old and new files
+  var VER = "?v=15";   // raise this when any file in js/ changes, so browsers do not mix old and new files
   var T0 = performance.now(), marks = [];
   function mark(n) { marks.push(n + " " + Math.round(performance.now() - T0) + "ms"); }
 
