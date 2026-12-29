@@ -6,7 +6,7 @@
    4. server cannot be reached -> show the copy saved on this computer, view only (js/offline.js, sw.js) */
 (function () {
   "use strict";
-  var VER = "?v=18";   // raise this when any file in js/ changes, so browsers do not mix old and new files
+  var VER = "?v=19";   // raise this when any file in js/ changes, so browsers do not mix old and new files
   var T0 = performance.now(), marks = [];
   function mark(n) { marks.push(n + " " + Math.round(performance.now() - T0) + "ms"); }
 

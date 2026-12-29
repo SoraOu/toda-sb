@@ -1,14 +1,15 @@
 # Hand-off
 
-_Last updated: 2026-12-28. Branch: `experimental-branch` (pushed to GitHub, code up to `5f97276`). `main` is unchanged._
+_Last updated: 2026-12-29. Branch: `experimental-branch`. `main` is unchanged._
 
 ## Do this next
-See [HANDOFF-2026-12-28.md](HANDOFF-2026-12-28.md) for the latest changes and next steps. First: run `0016_offline_pre_registration.sql`.
+See [HANDOFF-2026-12-28.md](HANDOFF-2026-12-28.md) for the latest changes and next steps. Migrations 0016 and 0017 are already run.
+Next: publish the new website version and try Pre-Registration on the live site (one tricycle, one pedicab).
 
 On the **Payments** page, if it shows **Add … payments**, those holders have a complete receipt but no payment yet.
 Check the count and total before confirming: payments can be edited or voided afterwards, but not deleted.
 
-## Database: migrations 0010-0015 are applied
+## Database: migrations 0010-0017 are applied
 
 Run in Supabase by the owner on 2026-12-25 (reported by the owner):
 
@@ -22,11 +23,10 @@ Run by the owner (reported 2026-12-28):
 - [x] `0014_edit_payments.sql`: the encoder can edit a payment, and every edit is logged
 - [x] `0015_offline_mtop.sql`: record MTOP numbers issued on paper; automatic numbering skips used numbers
 
-### Pending: 0016 (not reported as run yet)
-- [ ] `0016_offline_pre_registration.sql` (after 0015): lets pre-registrations entered while offline be uploaded.
-      Until then they wait on the computer with a message; online pre-registration works as before.
+Run by the owner (reported 2026-12-29):
 
-Everything else works without it.
+- [x] `0016_offline_pre_registration.sql`: pre-registrations entered while offline can be uploaded
+- [x] `0017_separate_mtop_numbering.sql`: separate MTOP numbers for tricycles and pedicabs. Do not run 0015 or 0016 again after it.
 
 ### Setup still to do in the app
 - [ ] Give each cashier (MTO) person their own login with a full name (Users page). Shared logins make the log useless.
@@ -42,7 +42,7 @@ Everything else works without it.
   Correcting the receipt updates that payment; a new OR No. dated in another year adds a new one.
   A second receipt in the same year must use **+ Record payment**: changing the OR No. on the holder replaces the first one.
   Not added: a receipt with a missing OR No., date or amount, a voided OR No., or one already used by another holder.
-- Raise `VER` in `js/auth.js` whenever a file in `js/` changes (now 18). This also renews the offline copy of the website.
+- Raise `VER` in `js/auth.js` whenever a file in `js/` changes (now 19). This also renews the offline copy of the website.
 - **Offline use (stages 1 and 2)**: records are view only; admins can pre-register offline and the number is assigned on reconnect.
   See README "Using the system without internet". Next stages: offline holder edits, offline payments.
 

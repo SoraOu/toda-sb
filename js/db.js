@@ -45,7 +45,7 @@
   function friendly(e) {
     var c = e && e.code, m = (e && e.message) || String(e);
     if (c === "23505" && /associations/i.test(m)) return "That association name is already used.";
-    if (c === "23505") return "That MTOP No. is already in the database.";
+    if (c === "23505") return "That MTOP No. is already used for this franchise type.";
     if (c === "P0001") return m;
     if (c === "42501" || /row-level security/i.test(m)) return "Your account is not allowed to make that change.";
     // 0013 not run yet: the database does not accept "Pedicab"
@@ -57,10 +57,10 @@
     // 0011 not run yet: pedicab columns are missing
     if ((c === "PGRST204" || c === "42703") && /sidecar_color|busina|ilaw/i.test(m))
       return "The database needs an update first. Ask the administrator to run supabase/migrations/0011_pedicab_fields.sql.";
+    if (c === "PGRST202" && /pre_register\b|create_pre_registration|record_offline_mtop/i.test(m))   // 0017 not run yet
+      return "Separate tricycle and pedicab numbers need a database update first. Ask the administrator to run supabase/migrations/0017_separate_mtop_numbering.sql (after 0015 and 0016).";
     if (/record_offline_mtop|list_holder_mtop/i.test(m))   // 0015 not run yet
       return "Recording manual MTOP numbers needs a database update first. Ask the administrator to run supabase/migrations/0015_offline_mtop.sql.";
-    if (/pre_register\b/i.test(m) && c === "PGRST202")   // 0016 not run yet
-      return "Sending offline pre-registrations needs a database update first. Ask the administrator to run supabase/migrations/0016_offline_pre_registration.sql.";
     // 0010 not run yet: new columns or functions are missing
     if (c === "PGRST204" || c === "PGRST202" || /payer_name|mtop_no.*schema cache|admin_(list|set)_user/i.test(m))
       return "The database needs an update first. Ask the administrator to run supabase/migrations/0010_simple_payments_users.sql.";
@@ -404,7 +404,7 @@
       if (p.eventType === "DELETE") return false;
       if (k < 0) {
         P.unshift(n);
-        if (role === "super_admin" && p.eventType === "INSERT" && n.source !== "manual" && typeof toast === "function") { toast("New pre-registration: " + n.name + " (MTOP " + n.mtop_no + ")"); lastNote = Date.now(); }
+        if (role === "super_admin" && p.eventType === "INSERT" && n.source !== "manual" && typeof toast === "function") { toast("New pre-registration: " + n.name + " (" + (n.category === "PODA" ? "Pedicab" : "Tricycle") + " MTOP " + n.mtop_no + ")"); lastNote = Date.now(); }
       } else Object.assign(P[k], n);
       var bk = document.getElementById("bk"); if (bk && typeof hdrTools === "function") bk.innerHTML = hdrTools();
       return view === "Pre-Registration";                 // redraw only while that page is open
@@ -588,29 +588,28 @@
     refresh: refresh,
     friendly: friendly,
     // sends one entry; the same key never registers twice. No answer within 10 seconds counts as "no internet".
-    preSend: async function (name, key) {
-      var r = await Promise.race([sb.rpc("pre_register", { p_name: name, p_key: key }),
+    preSend: async function (name, key, cat) {
+      var r = await Promise.race([sb.rpc("pre_register", { p_name: name, p_key: key, p_type: cat }),
         new Promise(function (ok) { setTimeout(function () { ok({ error: { message: "The server did not answer." } }); }, 10000); })]);
       if (!r.error) { var P = window.PRE || (window.PRE = []); if (!P.some(function (x) { return x.id === r.data.id; })) P.unshift(r.data); }
       return r;
     },
     // returns the new row, or {waiting: true} when it is kept on this computer until the internet is back
-    preAdd: async function (name) {
+    preAdd: async function (name, cat) {
       var key = window.crypto && crypto.randomUUID ? crypto.randomUUID() : null, r;
-      if (key && OFFLINE.off()) return OFFLINE.queue(name, key);
+      if (key && OFFLINE.off()) return OFFLINE.queue(name, key, cat);
       if (key) {
-        r = await this.preSend(name, key);
+        r = await this.preSend(name, key, cat);
         if (!r.error) return r.data;
-        if (!r.error.code) return OFFLINE.queue(name, key);
-      }
-      if (!key || r.error.code === "PGRST202") r = await sb.rpc("create_pre_registration", { p_name: name });   // 0016 not run yet
+        if (!r.error.code) return OFFLINE.queue(name, key, cat);
+      } else r = await sb.rpc("create_pre_registration", { p_name: name, p_type: cat });
       if (r.error) throw new Error(friendly(r.error));
       var P = window.PRE || (window.PRE = []);
       if (!P.some(function (x) { return x.id === r.data.id; })) P.unshift(r.data);
       return r.data;
     },
-    preOffline: async function (name, mtop, date) {
-      var r = await sb.rpc("record_offline_mtop", { p_name: name, p_mtop: mtop, p_date: date });
+    preOffline: async function (name, mtop, date, cat) {
+      var r = await sb.rpc("record_offline_mtop", { p_name: name, p_mtop: mtop, p_date: date, p_type: cat });
       if (r.error) throw new Error(friendly(r.error));
       var P = window.PRE || (window.PRE = []);
       if (!P.some(function (x) { return x.id === r.data.id; })) P.unshift(r.data);

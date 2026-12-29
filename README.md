@@ -99,6 +99,19 @@ Until it is run, the app works as before, but sign-ins, printing, exports, viewe
   (logged as "System"). "Printed" means the print window was opened.
 - `VER` in `js/auth.js` must be raised when a file in `js/` changes, so browsers do not mix old and new files.
 
+## Separate MTOP numbers for tricycles and pedicabs
+**Run `supabase/migrations/0017_separate_mtop_numbering.sql` in the Supabase SQL editor** (after 0016), **before** publishing this version of the website.
+The older website keeps working after 0017 (its numbers count as Tricycle). This version cannot pre-register until 0017 is run.
+Do not run 0015 or 0016 again after 0017.
+
+- Tricycles (TODA) and pedicabs (PODA) are numbered separately, each from 001 every year. The same number can exist once in each type.
+- **Pre-Registration** shows two tables side by side (stacked on narrow screens). Admins type the name in the table of the right type.
+- **Complete registration** opens the form with the type already set. **Record offline MTOP** asks for the type.
+- The holder form, CSV import and Data Quality compare MTOP numbers within one type only. In a CSV, a driver whose operator is given by an
+  MTOP No. that exists in both types also needs the Type of franchise.
+- A transfer between TODA and PODA is refused while the other type already uses that number.
+- An offline entry typed before this version has no type and is uploaded as Tricycle.
+
 ## MTOP numbers issued while offline
 **Run `supabase/migrations/0015_offline_mtop.sql` in the Supabase SQL editor** (after 0001-0014).
 Until it is run, recording an offline number shows a message and nothing is saved.

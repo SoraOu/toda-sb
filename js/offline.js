@@ -1,5 +1,5 @@
 /* Offline use: keeps the last loaded records on this computer and shows them when there is no internet.
-   While offline only a pre-registration can be entered: it waits here and is sent when the internet is back (needs 0016).
+   While offline only a pre-registration can be entered: it waits here and is sent when the internet is back (needs 0016 and 0017).
    Nothing else can be saved while offline. Loaded by js/auth.js before the other files; sw.js keeps the website itself.
    The records are removed on logout. Photos are not kept. */
 (function () {
@@ -53,7 +53,7 @@
 
   /* ---------- pre-registrations waiting for the internet ---------- */
   // They stay on this computer after logout and are sent the next time the same person signs in here.
-  var wait = [], sending = false;      // wait: this person's entries, oldest first: {key, uid, name, at, err}
+  var wait = [], sending = false;      // wait: this person's entries, oldest first: {key, uid, name, cat, at, err}; no cat = typed before 0017, sent as TODA
   function loadQueue() {
     var me = localUser();
     return store("readonly", function (s) { return s.getAll(); }, "queue").then(function (l) {
@@ -64,8 +64,8 @@
   function drop(key) {
     return store("readwrite", function (s) { return s.delete(key); }, "queue").then(function () { wait = wait.filter(function (x) { return x.key !== key; }); bar(); });
   }
-  function queue(name, key) {
-    var x = { key: key, uid: window.AUTH.user.id, name: name, at: Date.now(), err: "" };
+  function queue(name, key, cat) {
+    var x = { key: key, uid: window.AUTH.user.id, name: name, cat: cat, at: Date.now(), err: "" };
     return put(x).then(function () { wait.push(x); bar(); return { waiting: true, name: name }; });
   }
   function show() { bar(); if (view === "Pre-Registration" && !typing()) draw(); }
@@ -76,10 +76,10 @@
       await loadQueue();               // another tab may have sent some already
       var done = [];
       for (var x of wait.slice()) {
-        var r = await window.DB.preSend(x.name, x.key);
+        var r = await window.DB.preSend(x.name, x.key, x.cat || "TODA");
         if (r.error && !r.error.code) break;                    // no answer: try again later, the key prevents doubles
         if (r.error) { x.err = window.DB.friendly(r.error); await put(x); continue; }
-        await drop(x.key); done.push(r.data.name + " " + r.data.mtop_no);
+        await drop(x.key); done.push(r.data.name + " " + (r.data.category === "PODA" ? "Pedicab" : "Tricycle") + " " + r.data.mtop_no);
       }
       if (done.length) window.toast("Uploaded. MTOP No. assigned: " + done.join(", "));
     };
